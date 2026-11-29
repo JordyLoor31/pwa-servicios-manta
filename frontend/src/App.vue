@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 import { RouterView } from 'vue-router'
+import Toast from 'primevue/toast'
 import { conectarNotificaciones, solicitarPermisoNotificaciones } from './composables/notificaciones/useNotificaciones'
 import { registrarSuscripcionPush } from './composables/notificaciones/usePush'
 
@@ -38,6 +39,8 @@ onUnmounted(() => {
   >
     Sin conexión. Algunas acciones pueden esperar hasta recuperar internet.
   </div>
+  <!-- Un único contenedor de notificaciones para toda la app, arriba al centro -->
+  <Toast position="top-center" class="app-toast" :breakpoints="{ '640px': { width: 'calc(100vw - 2rem)' } }" />
   <main id="main-content">
     <RouterView />
   </main>

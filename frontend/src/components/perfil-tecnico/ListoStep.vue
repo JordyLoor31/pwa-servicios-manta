@@ -5,18 +5,15 @@ defineEmits<{ inicio: [] }>()
 </script>
 
 <template>
-  <div class="mx-auto flex min-h-64 max-w-md flex-col items-center justify-center gap-3 text-center">
-    <div class="flex h-16 w-16 items-center justify-center rounded-full bg-turquoise-50 text-turquoise-600">
-      <i class="pi pi-check text-2xl" />
-    </div>
-    <div class="text-lg font-semibold text-ink">Todo listo</div>
+  <div class="mx-auto flex min-h-56 max-w-md flex-col items-center justify-center gap-3 py-4 text-center">
+    <span class="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-2xl text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400">
+      <i class="pi pi-check" />
+    </span>
+    <h3 class="text-lg font-semibold text-ink">¡Perfil actualizado!</h3>
     <p class="text-sm leading-relaxed text-muted">
-      Tu perfil de técnico quedó registrado. Puedes completar más información desde el menú lateral.
+      Tus datos profesionales, servicios y tarifas quedaron guardados. Puedes volver a cualquier paso para
+      editarlos cuando quieras.
     </p>
-  </div>
-  <div class="flex justify-end pt-5">
-    <Button label="Volver al inicio" @click="$emit('inicio')">
-      <i class="pi pi-home ml-2" />
-    </Button>
+    <Button label="Volver al inicio" icon="pi pi-home" class="mt-2" @click="$emit('inicio')" />
   </div>
 </template>

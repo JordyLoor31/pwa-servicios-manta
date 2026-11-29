@@ -2,7 +2,6 @@
 import { onMounted } from 'vue'
 import Button from 'primevue/button'
 import Skeleton from 'primevue/skeleton'
-import Toast from 'primevue/toast'
 import AppLayout from '../../components/layout/AppLayout.vue'
 import AppPageHeader from '../../components/layout/AppPageHeader.vue'
 import { useDisponibilidad } from '../../composables/disponibilidad/useDisponibilidad'
@@ -21,7 +20,6 @@ onMounted(cargar)
 <template>
   <AppLayout>
     <section class="app-page">
-      <Toast />
 
       <AppPageHeader
         titulo="Mi disponibilidad"

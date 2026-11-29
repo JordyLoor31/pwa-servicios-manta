@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
+import { ApiError } from '../../services/api'
 import { authApi } from '../../services/auth'
 import { usuariosApi } from '../../services/usuarios'
 import {
@@ -22,6 +23,7 @@ export function useAuth() {
   const router = useRouter()
   const toast = useToast()
   const cargando = ref(false)
+  const errorLogin = ref('')
 
   function notificarError(error: unknown, contexto: string) {
     toast.add({
@@ -32,15 +34,40 @@ export function useAuth() {
     })
   }
 
+  function mensajeErrorLogin(error: unknown) {
+    if (error instanceof ApiError) {
+      if (error.statusCode === 401 && /suspendida|inactiva/i.test(error.message)) return error.message
+      if (error.statusCode === 401 || error.statusCode === 400 || error.statusCode === 404) {
+        return 'El correo o la contraseña son incorrectos. Verifica tus datos e inténtalo de nuevo.'
+      }
+      if (error.statusCode === 429) {
+        return 'Demasiados intentos de inicio de sesión. Espera un minuto e inténtalo de nuevo.'
+      }
+    }
+    return 'No se pudo iniciar sesión. Revisa tu conexión e inténtalo de nuevo.'
+  }
+
   async function login(email: string, password: string): Promise<boolean> {
+    errorLogin.value = ''
+    if (!email.trim() || !password) {
+      errorLogin.value = 'Ingresa tu correo y tu contraseña para continuar.'
+      toast.add({ severity: 'warn', summary: 'Faltan datos', detail: errorLogin.value, life: 3500 })
+      return false
+    }
     cargando.value = true
     try {
-      const data = await authApi.login(email, password)
+      const data = await authApi.login(email.trim(), password)
       iniciarSesion(data.access_token, data.user)
       router.push('/')
       return true
     } catch (error) {
-      notificarError(error, 'No se pudo iniciar sesión')
+      errorLogin.value = mensajeErrorLogin(error)
+      toast.add({
+        severity: 'error',
+        summary: 'No pudimos iniciar sesión',
+        detail: errorLogin.value,
+        life: 4500,
+      })
       return false
     } finally {
       cargando.value = false
@@ -144,6 +171,7 @@ export function useAuth() {
 
   return {
     cargando,
+    errorLogin,
     login,
     registro,
     solicitarRecuperacion,

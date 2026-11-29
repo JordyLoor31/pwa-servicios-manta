@@ -8,13 +8,14 @@ import Skeleton from 'primevue/skeleton'
 import Tag from 'primevue/tag'
 import Textarea from 'primevue/textarea'
 import Timeline from 'primevue/timeline'
-import Toast from 'primevue/toast'
 import { useToast } from 'primevue/usetoast'
 import AppLayout from '../../components/layout/AppLayout.vue'
 import PerfilTecnicoPublicoDialog from '../../components/perfil-tecnico/PerfilTecnicoPublicoDialog.vue'
 import ResenasCarousel from '../../components/perfil-tecnico/ResenasCarousel.vue'
 import CalificarServicioDialog from '../../components/solicitudes/CalificarServicioDialog.vue'
 import ConfirmarCompletacionDialog from '../../components/solicitudes/ConfirmarCompletacionDialog.vue'
+import ConfiguracionPendienteDialog from '../../components/onboarding/ConfiguracionPendienteDialog.vue'
+import { useRequiereConfiguracion } from '../../composables/auth/useOnboarding'
 import PostularDialog from '../../components/solicitudes/PostularDialog.vue'
 import { useAuthz } from '../../composables/auth/useAuthz'
 import { perfilTecnicoApi } from '../../services/perfil-tecnico'
@@ -52,6 +53,12 @@ const perfilVisible = ref(false)
 const perfilTecnicoId = ref<string | null>(null)
 const calificarVisible = ref(false)
 const postularVisible = ref(false)
+const { estado: estadoConfiguracion, dialogoVisible: configuracionPendienteVisible, verificar } =
+  useRequiereConfiguracion()
+
+async function abrirPostular() {
+  if (await verificar()) postularVisible.value = true
+}
 const completarVisible = ref(false)
 const cancelarVisible = ref(false)
 const rechazarVisible = ref(false)
@@ -415,7 +422,6 @@ function onPostulacionEnviada() {
 <template>
   <AppLayout>
     <section class="app-page">
-      <Toast />
 
       <Button
         label="Volver"
@@ -490,7 +496,7 @@ function onPostulacionEnviada() {
                     label="Postular a este trabajo"
                     icon="pi pi-send"
                     size="small"
-                    @click="postularVisible = true"
+                    @click="abrirPostular"
                   />
                   <Button
                     v-else-if="esTecnico && solicitud.estado === 'pendiente' && !solicitud.tecnico"
@@ -849,7 +855,7 @@ function onPostulacionEnviada() {
                     v-if="puedePostular"
                     label="Postular a este trabajo"
                     icon="pi pi-send"
-                    @click="postularVisible = true"
+                    @click="abrirPostular"
                   />
                   <Button
                     v-else-if="solicitud.estado === 'pendiente' && !solicitud.tecnico"
@@ -964,6 +970,11 @@ function onPostulacionEnviada() {
         </div>
       </div>
 
+      <ConfiguracionPendienteDialog
+        v-model:visible="configuracionPendienteVisible"
+        :estado="estadoConfiguracion"
+        titulo="Antes de postularte"
+      />
       <PostularDialog
         v-model:visible="postularVisible"
         :solicitud="solicitud"

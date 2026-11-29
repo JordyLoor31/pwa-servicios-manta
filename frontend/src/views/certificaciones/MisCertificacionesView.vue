@@ -7,7 +7,6 @@ import InputText from 'primevue/inputtext'
 import Menu from 'primevue/menu'
 import Skeleton from 'primevue/skeleton'
 import Tag from 'primevue/tag'
-import Toast from 'primevue/toast'
 import AppLayout from '../../components/layout/AppLayout.vue'
 import AppPageHeader from '../../components/layout/AppPageHeader.vue'
 import {
@@ -59,7 +58,6 @@ onMounted(cargar)
 <template>
   <AppLayout>
     <section class="app-page">
-      <Toast />
 
       <AppPageHeader
         titulo="Mis certificaciones"

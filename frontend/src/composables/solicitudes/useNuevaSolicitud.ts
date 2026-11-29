@@ -220,7 +220,13 @@ export function useNuevaSolicitud() {
       `${Date.now()}-${Math.random().toString(36).slice(2)}`
     void cargarCategorias()
     void cargarTecnicos()
-    void cargarDirecciones()
+    void cargarDirecciones().then(() => {
+      // Preselecciona la dirección principal para agilizar la solicitud.
+      if (!direccionSeleccionadaId.value) {
+        const principal = direcciones.value.find((d) => d.es_principal) ?? direcciones.value[0]
+        if (principal) direccionSeleccionadaId.value = principal.id
+      }
+    })
   }
 
   function aFechaISO(fecha: Date) {
@@ -284,7 +290,16 @@ export function useNuevaSolicitud() {
       })
       return null
     }
-    if (direcciones.value.length > 0 && !direccionSeleccionadaId.value) {
+    if (direcciones.value.length === 0) {
+      toast.add({
+        severity: 'warn',
+        summary: 'Falta tu dirección',
+        detail: 'Guarda una dirección en la configuración de tu cuenta antes de crear la solicitud.',
+        life: 4000,
+      })
+      return null
+    }
+    if (!direccionSeleccionadaId.value) {
       toast.add({
         severity: 'warn',
         summary: 'Elegir dirección',

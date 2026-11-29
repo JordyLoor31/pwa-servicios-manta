@@ -5,9 +5,10 @@ import Button from 'primevue/button'
 import Skeleton from 'primevue/skeleton'
 import SelectButton from 'primevue/selectbutton'
 import Tag from 'primevue/tag'
-import Toast from 'primevue/toast'
 import AppLayout from '../../components/layout/AppLayout.vue'
 import AppPageHeader from '../../components/layout/AppPageHeader.vue'
+import ConfiguracionPendienteDialog from '../../components/onboarding/ConfiguracionPendienteDialog.vue'
+import { useRequiereConfiguracion } from '../../composables/auth/useOnboarding'
 import NuevaSolicitudDialog from '../../components/solicitudes/NuevaSolicitudDialog.vue'
 import CalificarServicioDialog from '../../components/solicitudes/CalificarServicioDialog.vue'
 import { useSolicitudes } from '../../composables/solicitudes/useSolicitudes'
@@ -30,6 +31,13 @@ const {
   cargar,
   irPagina,
 } = useSolicitudes()
+
+const { estado: estadoConfiguracion, dialogoVisible: configuracionPendienteVisible, verificar } =
+  useRequiereConfiguracion()
+
+async function nuevaSolicitud() {
+  if (await verificar()) abrirFormulario()
+}
 
 const calificarVisible = ref(false)
 const solicitudCalificar = ref<Solicitud | null>(null)
@@ -73,12 +81,11 @@ useSolicitudEvents({ actualizada: () => void cargar() })
 <template>
   <AppLayout>
     <section class="app-page">
-      <Toast />
 
       <AppPageHeader titulo="Mis solicitudes" icono="pi pi-list-check">
         <template #subtitulo>{{ total }} {{ total === 1 ? 'solicitud' : 'solicitudes' }} de servicio a técnicos.</template>
         <template #acciones>
-          <Button label="Nueva solicitud" icon="pi pi-plus" @click="abrirFormulario" />
+          <Button label="Nueva solicitud" icon="pi pi-plus" @click="nuevaSolicitud" />
         </template>
       </AppPageHeader>
 
@@ -99,7 +106,7 @@ useSolicitudEvents({ actualizada: () => void cargar() })
         <span class="empty-state-icon"><i class="pi pi-inbox" /></span>
         <p class="text-sm font-semibold text-ink">Sin solicitudes</p>
         <p class="text-sm text-muted">Aún no has solicitado ningún servicio.</p>
-        <Button label="Solicitar mi primer servicio" icon="pi pi-plus" class="mt-3" @click="abrirFormulario" />
+        <Button label="Solicitar mi primer servicio" icon="pi pi-plus" class="mt-3" @click="nuevaSolicitud" />
       </div>
 
       <div v-else class="flex flex-col gap-3">
@@ -189,6 +196,11 @@ useSolicitudEvents({ actualizada: () => void cargar() })
       </div>
 
       <NuevaSolicitudDialog v-model:visible="formAbierto" @creada="onCreada" />
+      <ConfiguracionPendienteDialog
+        v-model:visible="configuracionPendienteVisible"
+        :estado="estadoConfiguracion"
+        titulo="Antes de crear una solicitud"
+      />
       <CalificarServicioDialog
         :visible="calificarVisible"
         :solicitud="solicitudCalificar"

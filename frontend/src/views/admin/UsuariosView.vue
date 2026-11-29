@@ -8,7 +8,6 @@ import Skeleton from 'primevue/skeleton'
 import InputText from 'primevue/inputtext'
 import Menu from 'primevue/menu'
 import Dialog from 'primevue/dialog'
-import Toast from 'primevue/toast'
 import AppLayout from '../../components/layout/AppLayout.vue'
 import AppPageHeader from '../../components/layout/AppPageHeader.vue'
 import { useUsuariosAdmin } from '../../composables/usuarios/useUsuariosAdmin'
@@ -83,7 +82,6 @@ onMounted(cargar)
 <template>
   <AppLayout>
     <section class="app-page">
-      <Toast />
       <AppPageHeader
         titulo="Gestión de usuarios"
         subtitulo="Consulta todos los usuarios registrados en la plataforma."
