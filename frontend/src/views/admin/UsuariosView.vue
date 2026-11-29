@@ -8,8 +8,8 @@ import Skeleton from 'primevue/skeleton'
 import InputText from 'primevue/inputtext'
 import Menu from 'primevue/menu'
 import Dialog from 'primevue/dialog'
-import Toast from 'primevue/toast'
-import AppHeader from '../../components/layout/AppHeader.vue'
+import AppLayout from '../../components/layout/AppLayout.vue'
+import AppPageHeader from '../../components/layout/AppPageHeader.vue'
 import { useUsuariosAdmin } from '../../composables/usuarios/useUsuariosAdmin'
 import type { UsuarioLista } from '../../types/usuarios'
 
@@ -80,15 +80,14 @@ onMounted(cargar)
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-cloud">
-    <AppHeader />
-    <section class="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
-      <Toast />
-<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 class="text-2xl font-semibold text-ink">Gestión de usuarios</h1>
-            <p class="mt-1 text-sm text-muted">Consulta todos los usuarios registrados en la plataforma.</p>
-          </div>
+  <AppLayout>
+    <section class="app-page">
+      <AppPageHeader
+        titulo="Gestión de usuarios"
+        subtitulo="Consulta todos los usuarios registrados en la plataforma."
+        icono="pi pi-users"
+      >
+        <template #acciones>
           <Button
             label="Actualizar"
             icon="pi pi-refresh"
@@ -97,7 +96,8 @@ onMounted(cargar)
             :disabled="cargando"
             @click="cargar"
           />
-        </div>
+        </template>
+      </AppPageHeader>
 
         <div class="mb-4">
           <div class="relative w-full max-w-sm">
@@ -120,7 +120,7 @@ onMounted(cargar)
           </div>
         </div>
 
-      <div class="min-h-[40rem] rounded-2xl border border-pacific/10 bg-card p-4 shadow-sm sm:p-5">
+      <div class="min-h-[40rem] surface-panel p-3 sm:p-4">
         <DataTable
           :value="filas"
           lazy
@@ -272,5 +272,5 @@ onMounted(cargar)
         </template>
       </Dialog>
     </section>
-  </div>
+  </AppLayout>
 </template>

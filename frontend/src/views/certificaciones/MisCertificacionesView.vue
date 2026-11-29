@@ -7,8 +7,8 @@ import InputText from 'primevue/inputtext'
 import Menu from 'primevue/menu'
 import Skeleton from 'primevue/skeleton'
 import Tag from 'primevue/tag'
-import Toast from 'primevue/toast'
-import AppHeader from '../../components/layout/AppHeader.vue'
+import AppLayout from '../../components/layout/AppLayout.vue'
+import AppPageHeader from '../../components/layout/AppPageHeader.vue'
 import {
   useCertificaciones,
   ETIQUETAS_ESTADO,
@@ -56,19 +56,15 @@ onMounted(cargar)
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-cloud">
-    <AppHeader />
-    <section class="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
-      <Toast />
+  <AppLayout>
+    <section class="app-page">
 
-      <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 class="text-2xl font-semibold text-ink">Mis certificaciones</h1>
-          <p class="mt-1 text-sm text-muted">
-            Sube documentos que acrediten tu experiencia. Un administrador debe aprobarlos.
-          </p>
-        </div>
-        <div class="flex gap-2">
+      <AppPageHeader
+        titulo="Mis certificaciones"
+        subtitulo="Sube documentos que acrediten tu experiencia. Un administrador debe aprobarlos."
+        icono="pi pi-id-card"
+      >
+        <template #acciones>
           <Button
             label="Actualizar"
             icon="pi pi-refresh"
@@ -78,20 +74,21 @@ onMounted(cargar)
             @click="cargar"
           />
           <Button label="Agregar certificación" icon="pi pi-plus" @click="abrirCrear" />
-        </div>
-      </div>
+        </template>
+      </AppPageHeader>
 
-      <div v-if="certificaciones.length === 0 && !cargando" class="py-16 text-center">
-        <i class="pi pi-id-card text-5xl text-muted" />
-        <p class="mt-4 text-sm text-muted">Aún no tienes certificaciones registradas.</p>
-        <Button label="Agregar mi primera certificación" icon="pi pi-plus" class="mt-4" @click="abrirCrear" />
+      <div v-if="certificaciones.length === 0 && !cargando" class="empty-state">
+        <span class="empty-state-icon"><i class="pi pi-id-card" /></span>
+        <p class="text-sm font-semibold text-ink">Sin certificaciones</p>
+        <p class="text-sm text-muted">Aún no tienes certificaciones registradas.</p>
+        <Button label="Agregar mi primera certificación" icon="pi pi-plus" class="mt-3" @click="abrirCrear" />
       </div>
 
       <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div
           v-for="item in filas"
           :key="item.id"
-          class="rounded-2xl border border-pacific/10 bg-card p-4 shadow-sm"
+          class="list-card"
         >
           <template v-if="cargando">
             <div class="flex items-center justify-between">
@@ -175,5 +172,5 @@ onMounted(cargar)
         </template>
       </Dialog>
     </section>
-  </div>
+  </AppLayout>
 </template>

@@ -7,8 +7,8 @@ import Tag from 'primevue/tag'
 import Skeleton from 'primevue/skeleton'
 import Menu from 'primevue/menu'
 import Dialog from 'primevue/dialog'
-import Toast from 'primevue/toast'
-import AppHeader from '../../components/layout/AppHeader.vue'
+import AppLayout from '../../components/layout/AppLayout.vue'
+import AppPageHeader from '../../components/layout/AppPageHeader.vue'
 import CategoriaFormDialog from '../../components/categorias/CategoriaFormDialog.vue'
 import { useCategoriasAdmin } from '../../composables/categorias/useCategoriasAdmin'
 import type { CategoriaServicio } from '../../types/categorias'
@@ -59,19 +59,19 @@ function abrirMenu(event: Event, categoria: CategoriaServicio) {
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-cloud">
-    <AppHeader />
-    <section class="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
-      <Toast />
-      <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 class="text-2xl font-semibold text-ink">Gestión de categorías</h1>
-          <p class="mt-1 text-sm text-muted">Administra las categorías de servicios disponibles en la plataforma.</p>
-        </div>
-        <Button label="Nueva categoría" icon="pi pi-plus" @click="abrirCrear" />
-      </div>
+  <AppLayout>
+    <section class="app-page">
+      <AppPageHeader
+        titulo="Gestión de categorías"
+        subtitulo="Administra las categorías de servicios disponibles en la plataforma."
+        icono="pi pi-tags"
+      >
+        <template #acciones>
+          <Button label="Nueva categoría" icon="pi pi-plus" @click="abrirCrear" />
+        </template>
+      </AppPageHeader>
 
-      <div class="min-h-[28rem] rounded-2xl border border-pacific/10 bg-card p-4 shadow-sm sm:p-5">
+      <div class="min-h-[28rem] surface-panel p-3 sm:p-4">
         <DataTable
           :value="filas"
           paginator
@@ -155,5 +155,5 @@ function abrirMenu(event: Event, categoria: CategoriaServicio) {
         </template>
       </Dialog>
     </section>
-  </div>
+  </AppLayout>
 </template>

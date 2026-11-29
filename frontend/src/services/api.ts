@@ -16,6 +16,15 @@ export class ApiError extends Error {
   }
 }
 
+type OyenteMutacion = (path: string) => void
+const oyentesMutacion = new Set<OyenteMutacion>()
+
+/** Notifica cada escritura exitosa (POST/PUT/PATCH/DELETE) para invalidar cachés del cliente. */
+export function alMutarApi(oyente: OyenteMutacion) {
+  oyentesMutacion.add(oyente)
+  return () => oyentesMutacion.delete(oyente)
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = localStorage.getItem('access_token')
   const headers = new Headers(options.headers)
@@ -37,7 +46,9 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       ? body.message.join(', ')
       : body?.message ?? 'Error inesperado'
 
-    if (response.status === 401) {
+    // Un 401 en /auth/* (p. ej. credenciales incorrectas) no es una sesión expirada:
+    // se devuelve el error a la pantalla en lugar de recargar hacia /login.
+    if (response.status === 401 && !path.startsWith('/auth/')) {
       cerrarSesion()
       sessionStorage.setItem('sesion_expirada', '1')
       window.location.href = '/login'
@@ -45,6 +56,10 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     }
 
     throw new ApiError(response.status, message)
+  }
+
+  if (options.method && options.method !== 'GET') {
+    oyentesMutacion.forEach((oyente) => oyente(path))
   }
 
   return body as T

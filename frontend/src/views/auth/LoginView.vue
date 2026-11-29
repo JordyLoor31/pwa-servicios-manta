@@ -1,12 +1,12 @@
 ﻿<script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Card from 'primevue/card'
 import Button from 'primevue/button'
+import IconField from 'primevue/iconfield'
+import InputIcon from 'primevue/inputicon'
 import InputText from 'primevue/inputtext'
-import Label from 'primevue/label'
-import Divider from 'primevue/divider'
-import Toast from 'primevue/toast'
+import Message from 'primevue/message'
 import { useToast } from 'primevue/usetoast'
 import { useAuth } from '../../composables/auth/useAuth'
 import GoogleAuthButton from '../../components/auth/GoogleAuthButton.vue'
@@ -15,7 +15,7 @@ import PasswordInput from '../../components/auth/PasswordInput.vue'
 
 const router = useRouter()
 const toast = useToast()
-const { cargando, login } = useAuth()
+const { cargando, errorLogin, login } = useAuth()
 
 const email = ref('')
 const password = ref('')
@@ -32,16 +32,13 @@ onMounted(() => {
   }
 })
 
+// Al corregir los datos, se oculta el aviso anterior.
+watch([email, password], () => {
+  if (errorLogin.value) errorLogin.value = ''
+})
+
 function onLogin() {
-  login(email.value, password.value)
-}
-
-function goToRegister() {
-  router.push('/registro')
-}
-
-function goToRecuperar() {
-  router.push('/recuperar')
+  void login(email.value, password.value)
 }
 </script>
 
@@ -50,7 +47,6 @@ function goToRecuperar() {
     <div v-if="cargando" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 backdrop-blur-sm">
       <AppProgressSpinner />
     </div>
-    <Toast />
     <Card class="auth-card w-full max-w-sm">
       <template #header>
         <div class="auth-brand">
@@ -61,33 +57,60 @@ function goToRecuperar() {
       <template #title>Bienvenido de nuevo</template>
       <template #subtitle>Inicia sesión con tu correo para continuar.</template>
       <template #content>
-        <Divider align="center" class="my-4">
-          <span class="text-sm text-muted">Correo electrónico</span>
-        </Divider>
-        <form class="mt-3 space-y-6" @submit.prevent="onLogin">
+        <form class="mt-2 flex flex-col gap-5" novalidate @submit.prevent="onLogin">
+          <Message v-if="errorLogin" severity="error" :closable="false" icon="pi pi-times-circle" role="alert">
+            {{ errorLogin }}
+          </Message>
+
           <div class="flex flex-col gap-2">
-            <Label for="email">Correo electrónico</Label>
-            <InputText id="email" v-model="email" type="email" />
+            <label for="email" class="text-sm font-medium text-ink">Correo electrónico</label>
+            <IconField>
+              <InputIcon class="pi pi-envelope text-muted" />
+              <InputText
+                id="email"
+                v-model="email"
+                type="email"
+                autocomplete="email"
+                placeholder="tucorreo@ejemplo.com"
+                :invalid="Boolean(errorLogin)"
+                class="w-full"
+              />
+            </IconField>
           </div>
+
           <div class="flex flex-col gap-2">
             <div class="flex items-center justify-between">
-              <label for="password" class="flex-1 text-sm font-medium text-ink">Contraseña</label>
-              <Button variant="link" class="p-0" @click="goToRecuperar">¿Olvidaste tu contraseña?</Button>
+              <label for="password" class="text-sm font-medium text-ink">Contraseña</label>
+              <Button
+                label="¿Olvidaste tu contraseña?"
+                variant="link"
+                size="small"
+                class="!p-0"
+                @click="router.push('/recuperar')"
+              />
             </div>
-            <PasswordInput id="password" v-model="password" autocomplete="current-password" :show-rules="false" />
+            <PasswordInput
+              id="password"
+              v-model="password"
+              autocomplete="current-password"
+              placeholder="Tu contraseña"
+              :show-rules="false"
+              :invalid="Boolean(errorLogin)"
+            />
           </div>
+
+          <Button type="submit" label="Iniciar sesión" severity="warn" class="w-full" :loading="cargando" />
         </form>
       </template>
       <template #footer>
         <div class="flex flex-col gap-4">
-          <Button severity="warn" class="w-full" :loading="cargando" @click="onLogin">Iniciar sesión</Button>
           <div class="auth-google-divider">
             <span>O continúa con</span>
           </div>
           <GoogleAuthButton />
-          <div class="mt-2 text-center text-sm text-muted">
+          <div class="text-center text-sm text-muted">
             ¿No tienes cuenta?
-            <Button variant="link" class="p-0" @click="goToRegister">Regístrate</Button>
+            <Button label="Regístrate" variant="link" class="!p-0" @click="router.push('/registro')" />
           </div>
         </div>
       </template>

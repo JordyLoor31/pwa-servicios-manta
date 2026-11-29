@@ -3,7 +3,6 @@ import { onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Card from 'primevue/card'
 import Button from 'primevue/button'
-import Toast from 'primevue/toast'
 import { useAuth } from '../../composables/auth/useAuth'
 import AppProgressSpinner from '../../components/layout/AppProgressSpinner.vue'
 import PasswordInput from '../../components/auth/PasswordInput.vue'
@@ -62,7 +61,6 @@ onUnmounted(() => {
 
 <template>
   <div class="flex min-h-screen items-center justify-center p-4">
-    <Toast />
     <Card class="w-full max-w-sm">
       <template #content>
         <div v-if="estado === 'cargando'" class="flex flex-col items-center gap-3 py-8">

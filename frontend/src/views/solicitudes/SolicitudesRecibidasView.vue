@@ -5,11 +5,13 @@ import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import Skeleton from 'primevue/skeleton'
 import Textarea from 'primevue/textarea'
-import Toast from 'primevue/toast'
 import { useToast } from 'primevue/usetoast'
-import AppHeader from '../../components/layout/AppHeader.vue'
+import AppLayout from '../../components/layout/AppLayout.vue'
+import AppPageHeader from '../../components/layout/AppPageHeader.vue'
 import SolicitudRecibidaCard from '../../components/solicitudes/SolicitudRecibidaCard.vue'
 import ConfirmarCompletacionDialog from '../../components/solicitudes/ConfirmarCompletacionDialog.vue'
+import ConfiguracionPendienteDialog from '../../components/onboarding/ConfiguracionPendienteDialog.vue'
+import { useRequiereConfiguracion } from '../../composables/auth/useOnboarding'
 import PostularDialog from '../../components/solicitudes/PostularDialog.vue'
 import { useSolicitudes } from '../../composables/solicitudes/useSolicitudes'
 import { limpiarNotificacionesNuevas } from '../../composables/notificaciones/useNotificaciones'
@@ -62,7 +64,11 @@ function onSolicitudNueva(event: CustomEvent<EventoSolicitud>) {
   void cargar()
 }
 
-function abrirPostulacion(solicitud: Solicitud) {
+const { estado: estadoConfiguracion, dialogoVisible: configuracionPendienteVisible, verificar } =
+  useRequiereConfiguracion()
+
+async function abrirPostulacion(solicitud: Solicitud) {
+  if (!(await verificar())) return
   ofertaPostular.value = solicitud
   propuestaVisible.value = true
 }
@@ -80,28 +86,24 @@ limpiarNotificacionesNuevas()
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-cloud">
-    <AppHeader />
-    <section class="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
-      <Toast />
+  <AppLayout>
+    <section class="app-page">
 
-      <div class="mb-6">
-        <h1 class="text-2xl font-semibold text-ink">Solicitudes recibidas</h1>
-        <p class="mt-1 text-sm text-muted">
-          Tienes {{ total }} {{ total === 1 ? 'solicitud' : 'solicitudes' }} de clientes en Manta.
-        </p>
-      </div>
+      <AppPageHeader titulo="Solicitudes recibidas" icono="pi pi-inbox">
+        <template #subtitulo>Tienes {{ total }} {{ total === 1 ? 'solicitud' : 'solicitudes' }} de clientes en Manta.</template>
+      </AppPageHeader>
 
-      <div v-if="solicitudes.length === 0 && !cargando" class="py-16 text-center">
-        <i class="pi pi-inbox text-5xl text-muted" />
-        <p class="mt-4 text-sm text-muted">Aún no has recibido solicitudes de servicios.</p>
+      <div v-if="solicitudes.length === 0 && !cargando" class="empty-state">
+        <span class="empty-state-icon"><i class="pi pi-inbox" /></span>
+        <p class="text-sm font-semibold text-ink">Sin solicitudes por ahora</p>
+        <p class="text-sm text-muted">Aún no has recibido solicitudes de servicios.</p>
       </div>
 
       <div v-else class="flex flex-col gap-3">
         <div
           v-for="item in cargando ? placeholders : solicitudes"
           :key="item.id"
-          class="rounded-2xl border border-pacific/10 bg-card p-4 shadow-sm"
+          class="list-card"
         >
           <template v-if="cargando">
             <div class="flex items-center justify-between">
@@ -142,6 +144,11 @@ limpiarNotificacionesNuevas()
         </div>
       </div>
 
+      <ConfiguracionPendienteDialog
+        v-model:visible="configuracionPendienteVisible"
+        :estado="estadoConfiguracion"
+        titulo="Antes de postularte"
+      />
       <PostularDialog
         v-model:visible="propuestaVisible"
         :solicitud="ofertaPostular"
@@ -182,5 +189,5 @@ limpiarNotificacionesNuevas()
         @confirmado="cerrarConfirmarCompletacion"
       />
     </section>
-  </div>
+  </AppLayout>
 </template>

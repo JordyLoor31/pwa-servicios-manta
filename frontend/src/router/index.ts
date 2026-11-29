@@ -1,5 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { tieneToken, leerUsuario, type RolUsuario } from '../composables/auth/useAuthz'
+import { obtenerConfiguracion } from '../composables/auth/useOnboarding'
+
+const CLAVE_GUIA_SESION = 'configuracion_guiada'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -102,6 +105,16 @@ router.beforeEach(async (to) => {
   if (roles?.length) {
     if (!usuario || !roles.includes(usuario.rol)) {
       return { name: 'home' }
+    }
+  }
+
+  // Al entrar a la app, guía a las cuentas incompletas al asistente de configuración
+  // (una vez por sesión; después se les recuerda con la alerta y al intentar solicitar/postular).
+  if (to.name === 'home' && usuario && usuario.rol !== 'admin') {
+    if (sessionStorage.getItem(CLAVE_GUIA_SESION) !== usuario.id) {
+      const estado = await obtenerConfiguracion(usuario)
+      if (estado) sessionStorage.setItem(CLAVE_GUIA_SESION, usuario.id)
+      if (estado && !estado.completo) return { name: 'configuracion-inicial' }
     }
   }
 })

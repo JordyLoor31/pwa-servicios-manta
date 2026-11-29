@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { watch } from 'vue'
+import { RouterLink } from 'vue-router'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
 import DatePicker from 'primevue/datepicker'
@@ -11,6 +12,7 @@ import Select from 'primevue/select'
 import Toast from 'primevue/toast'
 import Textarea from 'primevue/textarea'
 import { useNuevaSolicitud } from '../../composables/solicitudes/useNuevaSolicitud'
+import type { Direccion } from '../../types/direcciones'
 import type { Solicitud } from '../../types/solicitudes'
 import { tiposServicioParaCategoria } from '../../utils/tiposServicio'
 
@@ -19,6 +21,10 @@ const emit = defineEmits<{
   'update:visible': [visible: boolean]
   creada: [solicitud: Solicitud]
 }>()
+
+function etiquetaDireccion(direccion: Direccion) {
+  return direccion.etiqueta || direccion.direccion_texto
+}
 
 function cerrar() {
   emit('update:visible', false)
@@ -70,7 +76,7 @@ async function submit() {
     class="w-full max-w-lg"
     @update:visible="cerrar"
   >
-    <Toast group="nueva-solicitud" position="top-center" />
+    <Toast group="nueva-solicitud" position="top-center" :breakpoints="{ '640px': { width: 'calc(100vw - 2rem)' } }" />
     <div class="mt-2 flex flex-col gap-4">
       <Message severity="info" :closable="false">
         Elige el servicio, cuándo lo necesitas, explica el trabajo y selecciona la dirección donde será atendido.
@@ -247,14 +253,14 @@ async function submit() {
           id="direccion"
           v-model="direccionSeleccionadaId"
           :options="direcciones"
-          option-label="etiqueta"
+          :option-label="etiquetaDireccion"
           option-value="id"
           :placeholder="direcciones.length ? 'Elige una dirección' : 'No tienes direcciones guardadas'"
           class="w-full"
         >
           <template #option="{ option }">
             <div class="flex flex-col">
-              <span>{{ option.etiqueta || 'Dirección' }}</span>
+              <span>{{ option.etiqueta || 'Dirección' }}<i v-if="option.es_principal" class="pi pi-star-fill ml-1.5 text-xs text-amber-500" /></span>
               <span class="text-xs text-muted">{{ option.direccion_texto }}</span>
             </div>
           </template>
@@ -262,9 +268,12 @@ async function submit() {
         <p v-if="direcciones.length > 0 && !direccionSeleccionadaId" class="text-xs text-muted">
           Selecciona una dirección para que al técnico le aparezca.
         </p>
-        <p v-if="direcciones.length === 0" class="text-xs text-muted">
-          Puedes agregar direcciones en "Mis direcciones" para seleccionarlas aquí.
-        </p>
+        <Message v-if="direcciones.length === 0" severity="warn" :closable="false" size="small">
+          Necesitas guardar una dirección antes de crear la solicitud.
+          <RouterLink :to="{ name: 'configuracion-inicial' }" class="font-semibold underline" @click="cerrar">
+            Completar mi configuración
+          </RouterLink>
+        </Message>
       </div>
     </div>
     <template #footer>

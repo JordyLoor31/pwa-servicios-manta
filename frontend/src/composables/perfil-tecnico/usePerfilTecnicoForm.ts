@@ -49,9 +49,10 @@ export function usePerfilTecnicoForm() {
       return
     }
     try {
-      const perfil = await perfilTecnicoApi.obtener(id)
+      // GET /perfiles-tecnico/:id no expone el radio de cobertura; /perfil-publico sí.
+      const { perfil } = await perfilTecnicoApi.obtenerPerfilPublico(id)
       aniosExperiencia.value = perfil.anios_experiencia
-      radioCobertura.value = perfil.radio_cobertura_km
+      radioCobertura.value = perfil.radio_cobertura_km == null ? null : Number(perfil.radio_cobertura_km)
       biografia.value = perfil.biografia ?? ''
       perfilExistente.value = true
     } catch (error) {

@@ -5,7 +5,6 @@ import Card from 'primevue/card'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Label from 'primevue/label'
-import Toast from 'primevue/toast'
 import { useAuth } from '../../composables/auth/useAuth'
 
 const router = useRouter()
@@ -24,7 +23,6 @@ function goToLogin() {
 
 <template>
   <div class="auth-page flex min-h-screen items-center justify-center p-4">
-    <Toast />
     <Card class="auth-card w-full max-w-sm">
       <template #header>
         <div class="auth-brand">
