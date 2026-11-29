@@ -5,12 +5,13 @@ import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import Skeleton from 'primevue/skeleton'
 import Textarea from 'primevue/textarea'
-import Toast from 'primevue/toast'
 import { useToast } from 'primevue/usetoast'
 import AppLayout from '../../components/layout/AppLayout.vue'
 import AppPageHeader from '../../components/layout/AppPageHeader.vue'
 import SolicitudRecibidaCard from '../../components/solicitudes/SolicitudRecibidaCard.vue'
 import ConfirmarCompletacionDialog from '../../components/solicitudes/ConfirmarCompletacionDialog.vue'
+import ConfiguracionPendienteDialog from '../../components/onboarding/ConfiguracionPendienteDialog.vue'
+import { useRequiereConfiguracion } from '../../composables/auth/useOnboarding'
 import PostularDialog from '../../components/solicitudes/PostularDialog.vue'
 import { useSolicitudes } from '../../composables/solicitudes/useSolicitudes'
 import { limpiarNotificacionesNuevas } from '../../composables/notificaciones/useNotificaciones'
@@ -63,7 +64,11 @@ function onSolicitudNueva(event: CustomEvent<EventoSolicitud>) {
   void cargar()
 }
 
-function abrirPostulacion(solicitud: Solicitud) {
+const { estado: estadoConfiguracion, dialogoVisible: configuracionPendienteVisible, verificar } =
+  useRequiereConfiguracion()
+
+async function abrirPostulacion(solicitud: Solicitud) {
+  if (!(await verificar())) return
   ofertaPostular.value = solicitud
   propuestaVisible.value = true
 }
@@ -83,7 +88,6 @@ limpiarNotificacionesNuevas()
 <template>
   <AppLayout>
     <section class="app-page">
-      <Toast />
 
       <AppPageHeader titulo="Solicitudes recibidas" icono="pi pi-inbox">
         <template #subtitulo>Tienes {{ total }} {{ total === 1 ? 'solicitud' : 'solicitudes' }} de clientes en Manta.</template>
@@ -140,6 +144,11 @@ limpiarNotificacionesNuevas()
         </div>
       </div>
 
+      <ConfiguracionPendienteDialog
+        v-model:visible="configuracionPendienteVisible"
+        :estado="estadoConfiguracion"
+        titulo="Antes de postularte"
+      />
       <PostularDialog
         v-model:visible="propuestaVisible"
         :solicitud="ofertaPostular"

@@ -4,18 +4,33 @@ import { useRoute } from 'vue-router'
 import Drawer from 'primevue/drawer'
 import AppHeader from './AppHeader.vue'
 import AppSidebar from './AppSidebar.vue'
+import ConfiguracionPendienteAlert from '../onboarding/ConfiguracionPendienteAlert.vue'
 import { useAuthz } from '../../composables/auth/useAuthz'
+import { useConfiguracionCuenta } from '../../composables/auth/useOnboarding'
 import { useSidebar } from '../../composables/useSidebar'
 
 const route = useRoute()
-const { hasAnyRole } = useAuthz()
+const { usuario, hasAnyRole } = useAuthz()
 const { colapsado, menuMovilVisible, alternarColapso, cerrarMenuMovil } = useSidebar()
+const { estado, obtenerConfiguracion } = useConfiguracionCuenta()
 
 const conSidebar = computed(() => hasAnyRole('cliente', 'tecnico', 'admin'))
 
+const mostrarAlertaConfiguracion = computed(
+  () =>
+    Boolean(estado.value && !estado.value.completo) &&
+    estado.value?.usuarioId === usuario.value?.id &&
+    route.name !== 'configuracion-inicial',
+)
+
 watch(
   () => route.fullPath,
-  () => cerrarMenuMovil(),
+  () => {
+    cerrarMenuMovil()
+    const actual = usuario.value
+    if (actual && actual.rol !== 'admin') void obtenerConfiguracion(actual)
+  },
+  { immediate: true },
 )
 </script>
 
@@ -31,6 +46,9 @@ watch(
     <div class="app-main">
       <AppHeader />
       <div class="app-content">
+        <div v-if="mostrarAlertaConfiguracion && estado" class="app-alert-slot">
+          <ConfiguracionPendienteAlert :estado="estado" />
+        </div>
         <slot />
       </div>
     </div>

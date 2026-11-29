@@ -54,6 +54,8 @@ export function useDirecciones() {
 
   function abrirCrear() {
     resetForm()
+    // La primera dirección del usuario queda como principal por defecto.
+    form.es_principal = direcciones.value.length === 0
     direccionActiva.value = null
     formVisible.value = true
   }
@@ -94,6 +96,12 @@ export function useDirecciones() {
     }
     guardando.value = true
     try {
+      if (!direccionActiva.value && !payload.es_principal) {
+        const existentes = direcciones.value.length
+          ? direcciones.value
+          : await direccionesApi.listar().catch(() => direcciones.value)
+        if (existentes.length === 0) payload.es_principal = true
+      }
       if (direccionActiva.value) {
         await direccionesApi.actualizar(direccionActiva.value.id, payload)
         toast.add({ severity: 'success', summary: 'Dirección actualizada', life: 3000 })

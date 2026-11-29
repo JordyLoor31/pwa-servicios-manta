@@ -5,7 +5,6 @@ import Dialog from 'primevue/dialog'
 import Menu from 'primevue/menu'
 import Skeleton from 'primevue/skeleton'
 import Tag from 'primevue/tag'
-import Toast from 'primevue/toast'
 import AppLayout from '../../components/layout/AppLayout.vue'
 import AppPageHeader from '../../components/layout/AppPageHeader.vue'
 import DireccionFormDialog from '../../components/direcciones/DireccionFormDialog.vue'
@@ -68,7 +67,6 @@ onMounted(cargar)
 <template>
   <AppLayout>
     <section class="app-page">
-      <Toast />
 
       <AppPageHeader
         titulo="Mis direcciones"

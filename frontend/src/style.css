@@ -631,3 +631,386 @@ html.dark .auth-card {
   height: 4rem;
   font-size: 1.25rem;
 }
+
+/* ---------------------------------------------------------------
+   Configuración inicial (onboarding)
+---------------------------------------------------------------- */
+
+.app-alert-slot {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 72rem;
+  padding: 1.25rem 1rem 0;
+}
+
+@media (min-width: 640px) {
+  .app-alert-slot {
+    padding: 1.5rem 1.5rem 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .app-alert-slot {
+    padding: 1.5rem 2rem 0;
+  }
+}
+
+.app-alert-slot + .app-page {
+  padding-top: 1.25rem;
+}
+
+.config-alert .p-message-text {
+  width: 100%;
+}
+
+.config-progress.p-progressbar {
+  height: 0.5rem;
+  border-radius: 9999px;
+}
+
+.config-alert .config-progress.p-progressbar {
+  background: rgb(255 255 255 / 55%);
+}
+
+html.dark .config-alert .config-progress.p-progressbar {
+  background: rgb(255 255 255 / 12%);
+}
+
+.config-progress .p-progressbar-value {
+  border-radius: 9999px;
+  background: #16a34a;
+}
+
+.onboarding-step {
+  position: relative;
+  display: flex;
+  width: 100%;
+  gap: 0.875rem;
+  border: 0;
+  border-radius: 0.625rem;
+  background: transparent;
+  padding: 0.625rem 0.5rem;
+  text-align: left;
+  color: inherit;
+  transition: background-color 0.15s ease;
+}
+
+.onboarding-step:not(:disabled) {
+  cursor: pointer;
+}
+
+.onboarding-step:not(:disabled):hover {
+  background-color: var(--p-surface-100);
+}
+
+html.dark .onboarding-step:not(:disabled):hover {
+  background-color: var(--p-surface-800);
+}
+
+.onboarding-step--actual,
+.onboarding-step--actual:not(:disabled):hover {
+  background-color: var(--color-pacific-50);
+}
+
+html.dark .onboarding-step--actual,
+html.dark .onboarding-step--actual:not(:disabled):hover {
+  background-color: rgb(95 179 203 / 14%);
+}
+
+.onboarding-step-numero {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: 1.875rem;
+  height: 1.875rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--p-surface-300);
+  border-radius: 9999px;
+  background-color: var(--color-card);
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+html.dark .onboarding-step-numero {
+  border-color: var(--p-surface-600);
+}
+
+.onboarding-step--completo .onboarding-step-numero {
+  border-color: #16a34a;
+  background-color: #16a34a;
+  color: #ffffff;
+}
+
+.onboarding-step--actual .onboarding-step-numero {
+  border-color: var(--color-pacific-600);
+  color: var(--color-pacific-700);
+}
+
+html.dark .onboarding-step--actual .onboarding-step-numero {
+  border-color: var(--color-pacific-300);
+  color: var(--color-pacific-200);
+}
+
+/* Línea que une los pasos */
+.onboarding-step:not(:last-child)::after {
+  position: absolute;
+  top: 2.6rem;
+  bottom: -0.55rem;
+  left: calc(0.5rem + 0.9375rem - 0.75px);
+  width: 1.5px;
+  background-color: var(--p-surface-200);
+  content: '';
+}
+
+html.dark .onboarding-step:not(:last-child)::after {
+  background-color: var(--p-surface-700);
+}
+
+.onboarding-step--completo:not(:last-child)::after {
+  background-color: #86efac;
+}
+
+html.dark .onboarding-step--completo:not(:last-child)::after {
+  background-color: #166534;
+}
+
+/* ---------------------------------------------------------------
+   Notificaciones (Toast) centradas
+---------------------------------------------------------------- */
+
+.p-toast.app-toast,
+.p-toast[data-pc-name='toast'] {
+  max-width: calc(100vw - 2rem);
+}
+
+.p-toast .p-toast-message {
+  border-radius: 0.75rem;
+  box-shadow: 0 20px 40px -12px rgb(13 27 35 / 30%);
+  backdrop-filter: blur(8px);
+}
+
+/* ---------------------------------------------------------------
+   Formularios de autenticación
+---------------------------------------------------------------- */
+
+.field-error {
+  color: #dc2626;
+  font-size: 0.75rem;
+  line-height: 1.3;
+}
+
+html.dark .field-error {
+  color: #f87171;
+}
+
+.role-card {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.75rem;
+  border: 1.5px solid var(--p-surface-200);
+  border-radius: 0.75rem;
+  background-color: var(--color-card);
+  padding: 0.75rem;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+html.dark .role-card {
+  border-color: var(--p-surface-700);
+}
+
+.role-card:hover {
+  border-color: var(--p-surface-300);
+}
+
+.role-card:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 2px;
+}
+
+.role-card--activo,
+.role-card--activo:hover,
+html.dark .role-card--activo {
+  border-color: var(--color-pacific-600);
+  background-color: var(--color-pacific-50);
+  box-shadow: 0 0 0 3px rgb(0 109 143 / 12%);
+}
+
+html.dark .role-card--activo {
+  border-color: var(--color-pacific-300);
+  background-color: rgb(95 179 203 / 12%);
+}
+
+.role-card-icono {
+  display: flex;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.625rem;
+  background-color: var(--p-surface-100);
+  color: var(--color-muted);
+}
+
+html.dark .role-card-icono {
+  background-color: var(--p-surface-800);
+}
+
+.role-card--activo .role-card-icono {
+  background-color: var(--color-pacific-600);
+  color: #ffffff;
+}
+
+/* ---------------------------------------------------------------
+   Stepper del perfil técnico
+---------------------------------------------------------------- */
+
+.perfil-stepper .p-steplist {
+  padding: 0;
+  overflow-x: visible;
+}
+
+.perfil-stepper .p-steppanels {
+  padding: 1.5rem 0 0;
+}
+
+.perfil-stepper .p-steppanel {
+  background: transparent;
+}
+
+.stepper-step {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.stepper-step--ultimo {
+  flex: 0 0 auto;
+}
+
+.stepper-step-boton {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.75rem;
+  border: 0;
+  border-radius: 0.625rem;
+  background: transparent;
+  padding: 0.25rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stepper-step-boton:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 2px;
+}
+
+.stepper-step-circulo {
+  display: flex;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--p-surface-300);
+  border-radius: 9999px;
+  background-color: var(--color-card);
+  color: var(--color-muted);
+  font-size: 0.95rem;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+html.dark .stepper-step-circulo {
+  border-color: var(--p-surface-600);
+}
+
+.stepper-step--actual .stepper-step-circulo {
+  border-color: var(--color-pacific-600);
+  background-color: var(--color-pacific-600);
+  color: #ffffff;
+  box-shadow: 0 0 0 4px rgb(0 109 143 / 15%);
+}
+
+.stepper-step--completo .stepper-step-circulo {
+  border-color: #16a34a;
+  background-color: #16a34a;
+  color: #ffffff;
+}
+
+.stepper-step-texto {
+  display: none;
+  min-width: 0;
+  flex-direction: column;
+}
+
+@media (min-width: 640px) {
+  .stepper-step-texto {
+    display: flex;
+  }
+}
+
+.stepper-step-paso {
+  color: var(--color-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.stepper-step-titulo {
+  overflow: hidden;
+  color: var(--color-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stepper-step--pendiente .stepper-step-titulo {
+  color: var(--color-muted);
+}
+
+.stepper-step-descripcion {
+  display: none;
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (min-width: 1024px) {
+  .stepper-step-descripcion {
+    display: block;
+  }
+}
+
+.stepper-step-linea {
+  height: 2px;
+  min-width: 1rem;
+  flex: 1;
+  border-radius: 9999px;
+  background-color: var(--p-surface-200);
+}
+
+html.dark .stepper-step-linea {
+  background-color: var(--p-surface-700);
+}
+
+.stepper-step--completo .stepper-step-linea {
+  background-color: #16a34a;
+}

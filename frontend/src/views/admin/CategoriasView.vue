@@ -7,7 +7,6 @@ import Tag from 'primevue/tag'
 import Skeleton from 'primevue/skeleton'
 import Menu from 'primevue/menu'
 import Dialog from 'primevue/dialog'
-import Toast from 'primevue/toast'
 import AppLayout from '../../components/layout/AppLayout.vue'
 import AppPageHeader from '../../components/layout/AppPageHeader.vue'
 import CategoriaFormDialog from '../../components/categorias/CategoriaFormDialog.vue'
@@ -62,7 +61,6 @@ function abrirMenu(event: Event, categoria: CategoriaServicio) {
 <template>
   <AppLayout>
     <section class="app-page">
-      <Toast />
       <AppPageHeader
         titulo="Gestión de categorías"
         subtitulo="Administra las categorías de servicios disponibles en la plataforma."

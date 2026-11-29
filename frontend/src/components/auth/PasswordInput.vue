@@ -20,6 +20,7 @@ const props = defineProps<{
   required?: boolean
   autocomplete?: string
   showRules?: boolean
+  invalid?: boolean
 }>();
 
 const emit = defineEmits<{
@@ -71,6 +72,8 @@ function toggleMask() {
         :disabled="disabled"
         :required="required"
         :autocomplete="autocomplete"
+        :invalid="invalid"
+        :aria-invalid="invalid || undefined"
         :fluid="true"
         :toggleMask="false"
         :style="{ paddingRight: '3rem' }"

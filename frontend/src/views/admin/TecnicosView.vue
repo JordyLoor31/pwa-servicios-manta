@@ -7,7 +7,6 @@ import Tag from 'primevue/tag'
 import Skeleton from 'primevue/skeleton'
 import InputText from 'primevue/inputtext'
 import Dialog from 'primevue/dialog'
-import Toast from 'primevue/toast'
 import AppLayout from '../../components/layout/AppLayout.vue'
 import AppPageHeader from '../../components/layout/AppPageHeader.vue'
 import { useTecnicosAdmin } from '../../composables/tecnicos/useTecnicosAdmin'
@@ -54,7 +53,6 @@ onMounted(cargar)
 <template>
   <AppLayout>
     <section class="app-page">
-      <Toast />
 
       <AppPageHeader
         titulo="Gestión de técnicos"
