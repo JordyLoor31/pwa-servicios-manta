@@ -16,6 +16,8 @@ import { CrearSolicitudDto } from '../dtos/crear-solicitud.dto';
 import { RechazarSolicitudDto } from '../dtos/rechazar-solicitud.dto';
 import { CrearPostulacionDto } from '../dtos/crear-postulacion.dto';
 import { CalificarSolicitudDto } from '../dtos/calificar-solicitud.dto';
+import { ReportarNoLlegadaDto } from '../dtos/reportar-no-llegada.dto';
+import { RevisarNoLlegadaDto } from '../dtos/revisar-no-llegada.dto';
 import { Roles } from '../../auth/decorators/roles.decorator';
 import { CurrentUser, type AuthenticatedUser } from '../../auth/decorators/current-user.decorator';
 import { RolUsuario } from '../../usuarios/entities/usuario.entity';
@@ -68,6 +70,12 @@ export class SolicitudesController {
     @Query('estado', new DefaultValuePipe('')) estado: string,
   ) {
     return this.solicitudesService.listarAdmin({ page, limit, estado: estado || undefined });
+  }
+
+  @Roles(RolUsuario.ADMIN)
+  @Get('admin/reportes-no-llegada')
+  reportesNoLlegada() {
+    return this.solicitudesService.listarReportesNoLlegada();
   }
 
   @Get(':id')
@@ -135,6 +143,32 @@ export class SolicitudesController {
     @Body() dto: RechazarSolicitudDto,
   ) {
     return this.solicitudesService.rechazar(id, dto, user);
+  }
+
+  @Roles(RolUsuario.TECNICO)
+  @Post(':id/registrar-llegada')
+  registrarLlegada(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.solicitudesService.registrarLlegada(id, user);
+  }
+
+  @Roles(RolUsuario.CLIENTE)
+  @Post(':id/reportar-no-llegada')
+  reportarNoLlegada(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ReportarNoLlegadaDto,
+  ) {
+    return this.solicitudesService.reportarNoLlegada(id, dto, user);
+  }
+
+  @Roles(RolUsuario.ADMIN)
+  @Patch(':id/revisar-no-llegada')
+  revisarNoLlegada(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RevisarNoLlegadaDto,
+  ) {
+    return this.solicitudesService.revisarNoLlegada(id, dto, user);
   }
 
   @Roles(RolUsuario.TECNICO, RolUsuario.ADMIN)

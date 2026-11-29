@@ -52,6 +52,7 @@ export interface PerfilPublico {
     verificado: boolean
     calificacion_promedio: number
     total_servicios_completados: number
+    total_inasistencias_confirmadas: number
   }
   categorias: Array<{ id: string; nombre: string; icono: string | null }>
   tarifas: Array<{

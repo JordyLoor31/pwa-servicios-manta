@@ -5,6 +5,7 @@ import { PerfilTecnico } from '../entities/perfil-tecnico.entity';
 import { Usuario, EstadoUsuario, RolUsuario } from '../../usuarios/entities/usuario.entity';
 import { CertificacionTecnico, EstadoCertificacion } from '../entities/certificacion-tecnico.entity';
 import { CalificacionTecnico } from '../../solicitudes/entities/calificacion-tecnico.entity';
+import { EstadoSolicitud, Solicitud } from '../../solicitudes/entities/solicitud.entity';
 import { PerfilesTecnicoCategoriasService } from './perfiles-tecnico-categorias.service';
 import { PerfilesTecnicoCertificacionesService } from './perfiles-tecnico-certificaciones.service';
 import { PerfilesTecnicoTarifasService } from './perfiles-tecnico-tarifas.service';
@@ -19,6 +20,8 @@ export class PerfilesTecnicoConsultaService {
     private readonly usuariosRepository: Repository<Usuario>,
     @InjectRepository(CalificacionTecnico)
     private readonly calificacionesRepository: Repository<CalificacionTecnico>,
+    @InjectRepository(Solicitud)
+    private readonly solicitudesRepository: Repository<Solicitud>,
     private readonly categoriasService: PerfilesTecnicoCategoriasService,
     private readonly certificacionesService: PerfilesTecnicoCertificacionesService,
     private readonly tarifasService: PerfilesTecnicoTarifasService,
@@ -133,7 +136,15 @@ export class PerfilesTecnicoConsultaService {
       throw new NotFoundException('Técnico no encontrado');
     }
 
-    const [perfil, categorias, tarifas, certificaciones, calificaciones, totalCalificaciones] =
+    const [
+      perfil,
+      categorias,
+      tarifas,
+      certificaciones,
+      calificaciones,
+      totalCalificaciones,
+      totalInasistenciasConfirmadas,
+    ] =
       await Promise.all([
         this.findOne(usuarioId),
         this.categoriasService.obtenerCategorias(usuarioId),
@@ -141,6 +152,13 @@ export class PerfilesTecnicoConsultaService {
         this.certificacionesService.obtenerCertificaciones(usuarioId),
         this.obtenerCalificaciones(usuarioId),
         this.calificacionesRepository.count({ where: { tecnico_id: usuarioId } }),
+        this.solicitudesRepository.count({
+          where: {
+            tecnico_id: usuarioId,
+            estado_reporte_no_llegada: 'confirmada',
+            estado: EstadoSolicitud.CANCELADA,
+          },
+        }),
       ]);
 
     const nombrePorCategoria = new Map(categorias.map((categoria) => [categoria.id, categoria.nombre]));
@@ -159,6 +177,7 @@ export class PerfilesTecnicoConsultaService {
         verificado: perfil.verificado,
         calificacion_promedio: perfil.calificacion_promedio,
         total_servicios_completados: perfil.total_servicios_completados,
+        total_inasistencias_confirmadas: totalInasistenciasConfirmadas,
       },
       categorias: categorias.map((categoria) => ({
         id: categoria.id,

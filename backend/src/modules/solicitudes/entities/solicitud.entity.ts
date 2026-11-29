@@ -104,6 +104,33 @@ export class Solicitud {
   @Column({ type: 'timestamptz', nullable: true })
   fecha_completada: Date | null;
 
+  @Column({ type: 'timestamptz', nullable: true })
+  fecha_llegada_tecnico: Date | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  fecha_recordatorio_llegada: Date | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  fecha_recordatorio_no_llegada: Date | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  fecha_reporte_no_llegada: Date | null;
+
+  @Column({ type: 'text', nullable: true })
+  motivo_reporte_no_llegada: string | null;
+
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  estado_reporte_no_llegada: 'pendiente' | 'confirmada' | 'descartada' | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  fecha_revision_no_llegada: Date | null;
+
+  @Column({ type: 'text', nullable: true })
+  nota_revision_no_llegada: string | null;
+
+  @Column({ type: 'uuid', nullable: true })
+  admin_revision_no_llegada_id: string | null;
+
   @Column({ type: 'smallint', nullable: true })
   duracion_oferta_minutos: number | null;
 

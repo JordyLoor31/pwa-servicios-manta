@@ -8,6 +8,7 @@ import { TarifaTecnico } from './entities/tarifa-tecnico.entity';
 import { CategoriaServicio } from '../categorias/entities/categoria-servicio.entity';
 import { Usuario } from '../usuarios/entities/usuario.entity';
 import { CalificacionTecnico } from '../solicitudes/entities/calificacion-tecnico.entity';
+import { Solicitud } from '../solicitudes/entities/solicitud.entity';
 import { PerfilesTecnicoController } from './controllers/perfiles-tecnico.controller';
 import { PerfilesTecnicoService } from './services/perfiles-tecnico.service';
 import { PerfilesTecnicoConsultaService } from './services/perfiles-tecnico-consulta.service';
@@ -29,6 +30,7 @@ import { ReservasModule } from '../solicitudes/reservas.module';
       CategoriaServicio,
       Usuario,
       CalificacionTecnico,
+      Solicitud,
     ]),
   ],
   controllers: [PerfilesTecnicoController],

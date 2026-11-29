@@ -18,6 +18,7 @@ import { SolicitudesNotificacionesService } from './services/solicitudes-notific
 import { SolicitudesConsultaService } from './services/solicitudes-consulta.service';
 import { SolicitudesPostulacionesService } from './services/solicitudes-postulaciones.service';
 import { SolicitudesCalificacionesService } from './services/solicitudes-calificaciones.service';
+import { SolicitudesRecordatoriosService } from './services/solicitudes-recordatorios.service';
 import { NotificacionesModule } from '../notificaciones/notificaciones.module';
 import { NotificacionesPushModule } from '../notificaciones-push/notificaciones-push.module';
 
@@ -47,6 +48,7 @@ import { NotificacionesPushModule } from '../notificaciones-push/notificaciones-
     SolicitudesCalificacionesService,
     SolicitudesDisponibilidadService,
     SolicitudesNotificacionesService,
+    SolicitudesRecordatoriosService,
   ],
 })
 export class SolicitudesModule {}

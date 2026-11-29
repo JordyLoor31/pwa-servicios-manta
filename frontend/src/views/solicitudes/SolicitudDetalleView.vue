@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
@@ -54,9 +54,13 @@ const calificarVisible = ref(false)
 const postularVisible = ref(false)
 const completarVisible = ref(false)
 const cancelarVisible = ref(false)
+const reportarVisible = ref(false)
 const rechazarVisible = ref(false)
 const motivoRechazo = ref('')
+const motivoReporte = ref('')
 const procesando = ref(false)
+const ahora = ref(Date.now())
+let reloj: number | undefined
 const accionPostulacionId = ref<string | null>(null)
 const accionPostulacionTipo = ref<'aceptar' | 'rechazar' | null>(null)
 
@@ -83,8 +87,33 @@ const puedePostular = computed(
     !postulado.value,
 )
 const puedeCompletar = computed(
-  () => esMiTrabajo.value && solicitud.value?.estado === 'aceptada',
+  () =>
+    esMiTrabajo.value &&
+    solicitud.value?.estado === 'aceptada' &&
+    Boolean(solicitud.value.fecha_llegada_tecnico),
 )
+const puedeRegistrarLlegada = computed(
+  () =>
+    esMiTrabajo.value &&
+    solicitud.value?.estado === 'aceptada' &&
+    !solicitud.value.fecha_llegada_tecnico,
+)
+const puedeReportarNoLlegada = computed(() => {
+  const actual = solicitud.value
+  if (
+    !esMiSolicitud.value ||
+    actual?.estado !== 'aceptada' ||
+    actual.fecha_llegada_tecnico ||
+    actual.estado_reporte_no_llegada
+  ) {
+    return false
+  }
+  if (!actual.fecha_propuesta || !actual.hora_propuesta) return false
+  const propuesta = new Date(
+    `${actual.fecha_propuesta.slice(0, 10)}T${actual.hora_propuesta.slice(0, 5)}:00-05:00`,
+  )
+  return !Number.isNaN(propuesta.getTime()) && ahora.value >= propuesta.getTime() + 30 * 60_000
+})
 const puedeRechazarOferta = computed(
   () =>
     esMiTrabajo.value &&
@@ -175,6 +204,26 @@ const eventos = computed<EventoTimeline[]>(() => {
   )
 
   agregar(
+    actual.fecha_llegada_tecnico,
+    'Llegada registrada',
+    'El técnico registró que llegó; esta hora la asigna el servidor.',
+    'pi pi-map-marker',
+  )
+
+  if (actual.fecha_reporte_no_llegada) {
+    agregar(
+      actual.fecha_reporte_no_llegada,
+      'Reporte de posible inasistencia',
+      actual.estado_reporte_no_llegada === 'pendiente'
+        ? 'El reporte está pendiente de revisión administrativa.'
+        : actual.estado_reporte_no_llegada === 'confirmada'
+          ? 'La inasistencia fue confirmada por un administrador.'
+          : 'El reporte fue descartado por un administrador.',
+      'pi pi-exclamation-triangle',
+    )
+  }
+
+  agregar(
     actual.fecha_completada,
     'Servicio completado',
     'El técnico finalizó el trabajo y el cliente confirmó la completación.',
@@ -193,7 +242,16 @@ const eventos = computed<EventoTimeline[]>(() => {
   return lista.sort((a, b) => a.fecha - b.fecha)
 })
 
-onMounted(cargarTodo)
+onMounted(() => {
+  void cargarTodo()
+  reloj = window.setInterval(() => {
+    ahora.value = Date.now()
+  }, 30_000)
+})
+
+onUnmounted(() => {
+  if (reloj !== undefined) window.clearInterval(reloj)
+})
 
 watch(solicitudId, () => {
   solicitud.value = null
@@ -361,6 +419,64 @@ async function cancelarSolicitud() {
       severity: 'error',
       summary: 'Error',
       detail: err instanceof Error ? err.message : 'No se pudo cancelar la solicitud',
+      life: 4000,
+    })
+  } finally {
+    procesando.value = false
+  }
+}
+
+async function registrarLlegada() {
+  if (!solicitud.value) return
+  procesando.value = true
+  try {
+    solicitud.value = await solicitudesApi.registrarLlegada(solicitud.value.id)
+    toast.add({
+      severity: 'success',
+      summary: 'Llegada registrada',
+      detail: 'Se guardó la hora actual del servidor.',
+      life: 3000,
+    })
+  } catch (err) {
+    toast.add({
+      severity: 'error',
+      summary: 'Error',
+      detail: err instanceof Error ? err.message : 'No se pudo registrar la llegada',
+      life: 4000,
+    })
+  } finally {
+    procesando.value = false
+  }
+}
+
+async function reportarNoLlegada() {
+  if (!solicitud.value) return
+  if (motivoReporte.value.trim().length < 5) {
+    toast.add({
+      severity: 'warn',
+      summary: 'Falta el motivo',
+      detail: 'Describe lo ocurrido (mínimo 5 caracteres).',
+      life: 3000,
+    })
+    return
+  }
+  procesando.value = true
+  try {
+    await solicitudesApi.reportarNoLlegada(solicitud.value.id, motivoReporte.value.trim())
+    reportarVisible.value = false
+    motivoReporte.value = ''
+    toast.add({
+      severity: 'success',
+      summary: 'Reporte enviado',
+      detail: 'La solicitud se canceló y el reporte quedó pendiente de revisión.',
+      life: 4000,
+    })
+    await cargarTodo()
+  } catch (err) {
+    toast.add({
+      severity: 'error',
+      summary: 'Error',
+      detail: err instanceof Error ? err.message : 'No se pudo enviar el reporte',
       life: 4000,
     })
   } finally {
@@ -559,6 +675,12 @@ function onPostulacionEnviada() {
                   <p v-if="solicitud.hora_fin_estimada" class="mt-1 text-xs text-muted">
                     Finalización estimada: {{ solicitud.hora_fin_estimada.slice(0, 5) }}
                   </p>
+                  <p class="mt-2 text-xs text-muted">
+                    Es una hora propuesta de referencia, no una garantía de llegada a esa hora exacta.
+                  </p>
+                  <p v-if="solicitud.fecha_llegada_tecnico" class="mt-2 text-xs font-medium text-emerald-700">
+                    Llegada registrada: {{ fechaHora(solicitud.fecha_llegada_tecnico) }}
+                  </p>
                 </div>
               </div>
 
@@ -584,6 +706,21 @@ function onPostulacionEnviada() {
                 class="mt-3 rounded-lg bg-slate-100 p-3 text-sm text-slate-600"
               >
                 <i class="pi pi-ban mr-1" />La solicitud fue cancelada.
+              </div>
+              <div
+                v-if="solicitud.estado_reporte_no_llegada"
+                class="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800"
+              >
+                <i class="pi pi-exclamation-triangle mr-1" />
+                <template v-if="solicitud.estado_reporte_no_llegada === 'pendiente'">
+                  El reporte de posible inasistencia está pendiente de revisión administrativa y todavía no afecta el perfil público.
+                </template>
+                <template v-else-if="solicitud.estado_reporte_no_llegada === 'confirmada'">
+                  La inasistencia fue confirmada tras revisión administrativa.
+                </template>
+                <template v-else>
+                  El reporte de inasistencia fue descartado tras revisión administrativa.
+                </template>
               </div>
               <div
                 v-else-if="solicitud.estado === 'expirada'"
@@ -824,6 +961,29 @@ function onPostulacionEnviada() {
                     variant="outlined"
                     @click="cancelarVisible = true"
                   />
+                  <div
+                    v-if="solicitud.estado === 'aceptada' && !solicitud.fecha_llegada_tecnico"
+                    class="rounded-lg bg-cloud p-3 text-xs text-muted"
+                  >
+                    <p>
+                      La hora indicada es propuesta. Si el técnico no llega, podrás reportarlo después de 30 minutos de tolerancia; el reporte será revisado por administración.
+                    </p>
+                    <Button
+                      v-if="puedeReportarNoLlegada"
+                      label="Reportar que no llegó"
+                      icon="pi pi-exclamation-triangle"
+                      severity="warn"
+                      variant="outlined"
+                      class="mt-3 w-full"
+                      @click="reportarVisible = true"
+                    />
+                  </div>
+                  <p
+                    v-if="solicitud.estado === 'aceptada' && solicitud.fecha_llegada_tecnico"
+                    class="rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800"
+                  >
+                    El técnico registró su llegada a las {{ fechaHora(solicitud.fecha_llegada_tecnico) }}. La cancelación normal no crea una inasistencia.
+                  </p>
                   <Button
                     v-if="puedeCalificar"
                     label="Calificar servicio"
@@ -861,6 +1021,13 @@ function onPostulacionEnviada() {
                     disabled
                   />
                   <Button
+                    v-if="puedeRegistrarLlegada"
+                    label="Registrar que llegué"
+                    icon="pi pi-map-marker"
+                    :loading="procesando"
+                    @click="registrarLlegada"
+                  />
+                  <Button
                     v-if="puedeCompletar"
                     label="Marcar como completada"
                     icon="pi pi-flag"
@@ -881,10 +1048,10 @@ function onPostulacionEnviada() {
                     <i class="pi pi-clock mr-1" />El cliente te asignó este trabajo.
                   </p>
                   <p
-                    v-else-if="solicitud.estado === 'aceptada'"
+                    v-else-if="solicitud.estado === 'aceptada' && !solicitud.fecha_llegada_tecnico"
                     class="rounded-lg bg-cloud p-3 text-xs text-muted"
                   >
-                    <i class="pi pi-check-circle mr-1" />Servicio aceptado, pendiente de completar.
+                    <i class="pi pi-check-circle mr-1" />Servicio aceptado. Registra tu llegada desde el lugar antes de iniciar la completación.
                   </p>
                 </template>
 
@@ -987,7 +1154,7 @@ function onPostulacionEnviada() {
 
       <Dialog v-model:visible="cancelarVisible" header="Cancelar solicitud" modal class="w-full max-w-sm">
         <p class="text-sm text-ink">
-          ¿Seguro que deseas cancelar esta solicitud? La cancelación no se puede deshacer.
+          ¿Seguro que deseas cancelar esta solicitud? La cancelación normal no registra una inasistencia ni afecta la reputación del técnico. Si el técnico no llegó, usa la opción de reportar después de la tolerancia.
         </p>
         <template #footer>
           <Button label="No, mantenerla" severity="secondary" @click="cancelarVisible = false" />
@@ -997,6 +1164,33 @@ function onPostulacionEnviada() {
             severity="danger"
             :loading="procesando"
             @click="cancelarSolicitud"
+          />
+        </template>
+      </Dialog>
+
+      <Dialog v-model:visible="reportarVisible" header="Reportar posible inasistencia" modal class="w-full max-w-lg">
+        <div class="flex flex-col gap-2">
+          <p class="text-sm text-ink">
+            Este reporte cancelará la solicitud y será revisado por administración. El contador público del técnico solo cambia si la inasistencia se confirma.
+          </p>
+          <label for="motivo-no-llegada" class="text-sm font-medium text-ink">¿Qué ocurrió? *</label>
+          <Textarea
+            id="motivo-no-llegada"
+            v-model="motivoReporte"
+            rows="4"
+            auto-resize
+            maxlength="500"
+            placeholder="Describe brevemente lo ocurrido (mínimo 5 caracteres)."
+          />
+        </div>
+        <template #footer>
+          <Button label="Volver" severity="secondary" @click="reportarVisible = false" />
+          <Button
+            label="Enviar reporte"
+            icon="pi pi-send"
+            severity="warn"
+            :loading="procesando"
+            @click="reportarNoLlegada"
           />
         </template>
       </Dialog>

@@ -18,6 +18,12 @@ const router = createRouter({
     { path: '/usuarios', name: 'usuarios', component: () => import('../views/admin/UsuariosView.vue'), meta: { roles: ['admin'] } },
     { path: '/tecnicos', name: 'tecnicos', component: () => import('../views/admin/TecnicosView.vue'), meta: { roles: ['admin'] } },
     {
+      path: '/admin/inasistencias',
+      name: 'admin-inasistencias',
+      component: () => import('../views/admin/InasistenciasView.vue'),
+      meta: { roles: ['admin'], etiqueta: 'Reportes de inasistencia' },
+    },
+    {
       path: '/direcciones',
       name: 'direcciones',
       component: () => import('../views/direcciones/MisDireccionesView.vue'),

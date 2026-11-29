@@ -24,6 +24,7 @@ function etiqueta(ruta: string) {
     '/categorias': 'Categorías',
     '/usuarios': 'Usuarios',
     '/tecnicos': 'Técnicos',
+    '/admin/inasistencias': 'Reportes de inasistencia',
   }
   return mapa[ruta] ?? ruta
 }

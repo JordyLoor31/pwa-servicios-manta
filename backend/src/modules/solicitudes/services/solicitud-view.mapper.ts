@@ -23,6 +23,10 @@ export interface SolicitudFila {
   fecha_solicitud: unknown;
   fecha_aceptacion: unknown;
   fecha_completada: unknown;
+  fecha_llegada_tecnico: unknown;
+  fecha_reporte_no_llegada: unknown;
+  motivo_reporte_no_llegada: unknown;
+  estado_reporte_no_llegada: unknown;
   duracion_oferta_minutos: unknown;
   fecha_expiracion_oferta: unknown;
   cliente_id: string;
@@ -96,6 +100,10 @@ export function columnasBase() {
     's.fecha_solicitud AS fecha_solicitud',
     's.fecha_aceptacion AS fecha_aceptacion',
     's.fecha_completada AS fecha_completada',
+    's.fecha_llegada_tecnico AS fecha_llegada_tecnico',
+    's.fecha_reporte_no_llegada AS fecha_reporte_no_llegada',
+    's.motivo_reporte_no_llegada AS motivo_reporte_no_llegada',
+    's.estado_reporte_no_llegada AS estado_reporte_no_llegada',
     's.duracion_oferta_minutos AS duracion_oferta_minutos',
     's.fecha_expiracion_oferta AS fecha_expiracion_oferta',
     'cli.id AS cliente_id',
@@ -149,6 +157,10 @@ export function toSolicitudView(
     fecha_solicitud: fila.fecha_solicitud,
     fecha_aceptacion: fila.fecha_aceptacion,
     fecha_completada: fila.fecha_completada,
+    fecha_llegada_tecnico: fila.fecha_llegada_tecnico,
+    fecha_reporte_no_llegada: fila.fecha_reporte_no_llegada,
+    motivo_reporte_no_llegada: fila.motivo_reporte_no_llegada,
+    estado_reporte_no_llegada: fila.estado_reporte_no_llegada,
     duracion_oferta_minutos: fila.duracion_oferta_minutos ?? null,
     fecha_expiracion_oferta: fila.fecha_expiracion_oferta ?? null,
     cliente: {

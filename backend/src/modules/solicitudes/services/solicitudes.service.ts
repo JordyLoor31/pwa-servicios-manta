@@ -1,12 +1,13 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { randomInt } from 'node:crypto';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { In, IsNull, Repository } from 'typeorm';
 import { Solicitud, EstadoSolicitud } from '../entities/solicitud.entity';
 import { SolicitudCategoria } from '../entities/solicitud-categoria.entity';
 import { DisponibilidadTecnico } from '../../perfiles-tecnico/entities/disponibilidad-tecnico.entity';
@@ -18,6 +19,8 @@ import { CrearSolicitudDto } from '../dtos/crear-solicitud.dto';
 import { RechazarSolicitudDto } from '../dtos/rechazar-solicitud.dto';
 import { CrearPostulacionDto } from '../dtos/crear-postulacion.dto';
 import { CalificarSolicitudDto } from '../dtos/calificar-solicitud.dto';
+import { ReportarNoLlegadaDto } from '../dtos/reportar-no-llegada.dto';
+import { RevisarNoLlegadaDto } from '../dtos/revisar-no-llegada.dto';
 import type { AuthenticatedUser } from '../../auth/decorators/current-user.decorator';
 import { SolicitudesDisponibilidadService } from './solicitudes-disponibilidad.service';
 import { SolicitudesNotificacionesService } from './solicitudes-notificaciones.service';
@@ -261,12 +264,203 @@ export class SolicitudesService {
     return this.consultasService.listarAdmin(filtros);
   }
 
+  async listarReportesNoLlegada() {
+    return this.solicitudesRepository
+      .createQueryBuilder('s')
+      .innerJoin(Usuario, 'cliente', 'cliente.id = s.cliente_id')
+      .innerJoin(Usuario, 'tecnico', 'tecnico.id = s.tecnico_id')
+      .select([
+        's.id AS solicitud_id',
+        's.descripcion AS descripcion',
+        's.fecha_propuesta AS fecha_propuesta',
+        's.hora_propuesta AS hora_propuesta',
+        's.fecha_llegada_tecnico AS fecha_llegada_tecnico',
+        's.fecha_reporte_no_llegada AS fecha_reporte',
+        's.motivo_reporte_no_llegada AS motivo',
+        'cliente.id AS cliente_id',
+        'cliente.nombres AS cliente_nombres',
+        'cliente.apellidos AS cliente_apellidos',
+        'tecnico.id AS tecnico_id',
+        'tecnico.nombres AS tecnico_nombres',
+        'tecnico.apellidos AS tecnico_apellidos',
+      ])
+      .where('s.estado_reporte_no_llegada = :estado', { estado: 'pendiente' })
+      .orderBy('s.fecha_reporte_no_llegada', 'ASC')
+      .getRawMany();
+  }
+
   async detalle(id: string, user: AuthenticatedUser) {
     return this.consultasService.detalle(id, user);
   }
 
   async calificar(id: string, dto: CalificarSolicitudDto, user: AuthenticatedUser) {
     return this.calificacionesService.calificar(id, dto, user);
+  }
+
+  async registrarLlegada(id: string, user: AuthenticatedUser) {
+    const solicitud = await this.obtenerParaAccion(
+      id,
+      user,
+      (actual) => actual.tecnico_id === user.id,
+      'Solo el técnico asignado puede registrar su llegada',
+    );
+    this.verEstado(
+      solicitud,
+      [EstadoSolicitud.ACEPTADA],
+      'Solo se puede registrar llegada en una solicitud aceptada',
+    );
+    if (solicitud.fecha_llegada_tecnico) {
+      throw new ConflictException('La llegada ya fue registrada');
+    }
+
+    const resultado = await this.solicitudesRepository.update(
+      { id, estado: EstadoSolicitud.ACEPTADA, fecha_llegada_tecnico: IsNull() },
+      { fecha_llegada_tecnico: new Date() },
+    );
+    if (!resultado.affected) {
+      throw new ConflictException('La solicitud cambió o la llegada ya fue registrada');
+    }
+    const vista = await this.detalle(id, user);
+    await this.notificacionesService.actualizada(
+      solicitud.cliente_id,
+      vista,
+      'El técnico registró su llegada',
+      'El técnico indicó que ya llegó. La hora propuesta es una referencia, no una hora real garantizada.',
+      '/solicitudes',
+    );
+    return vista;
+  }
+
+  async reportarNoLlegada(
+    id: string,
+    dto: ReportarNoLlegadaDto,
+    user: AuthenticatedUser,
+  ) {
+    const solicitud = await this.obtenerParaAccion(
+      id,
+      user,
+      (actual) => actual.cliente_id === user.id,
+      'Solo el cliente solicitante puede reportar una inasistencia',
+    );
+    this.verEstado(
+      solicitud,
+      [EstadoSolicitud.ACEPTADA],
+      'Solo se puede reportar una inasistencia en una solicitud aceptada',
+    );
+    if (solicitud.fecha_llegada_tecnico) {
+      throw new BadRequestException(
+        'El técnico registró su llegada. Puedes cancelar, pero esa acción no genera una inasistencia.',
+      );
+    }
+    if (solicitud.estado_reporte_no_llegada) {
+      throw new ConflictException('Ya existe un reporte de inasistencia para esta solicitud');
+    }
+
+    const fechaPropuesta = this.fechaHoraPropuesta(solicitud);
+    if (!fechaPropuesta) {
+      throw new BadRequestException('La solicitud no tiene una hora propuesta de llegada');
+    }
+    if (Date.now() < fechaPropuesta.getTime() + 30 * 60_000) {
+      throw new BadRequestException(
+        'Espera 30 minutos después de la hora propuesta antes de reportar que no llegó',
+      );
+    }
+
+    const resultado = await this.solicitudesRepository.update(
+      {
+        id,
+        estado: EstadoSolicitud.ACEPTADA,
+        fecha_llegada_tecnico: IsNull(),
+        estado_reporte_no_llegada: IsNull(),
+      },
+      {
+        estado: EstadoSolicitud.CANCELADA,
+        fecha_reporte_no_llegada: new Date(),
+        motivo_reporte_no_llegada: dto.motivo.trim(),
+        estado_reporte_no_llegada: 'pendiente',
+      },
+    );
+    if (!resultado.affected) {
+      throw new ConflictException(
+        'La solicitud cambió o ya se registró la llegada del técnico; actualiza el detalle antes de continuar',
+      );
+    }
+    const vista = await this.detalle(id, user);
+    if (solicitud.tecnico_id) {
+      await this.notificacionesService.actualizada(
+        solicitud.tecnico_id,
+        vista,
+        'Reporte de posible inasistencia',
+        'El cliente reportó que no llegaste. El reporte quedará pendiente de revisión administrativa; todavía no afecta tu contador público.',
+        '/solicitudes/recibidas',
+      );
+    }
+    const administradores = await this.usuariosRepository.find({
+      where: { rol: RolUsuario.ADMIN, estado: EstadoUsuario.ACTIVO },
+      select: { id: true },
+    });
+    await Promise.all(
+      administradores.map((admin) =>
+        this.notificacionesService.actualizada(
+          admin.id,
+          vista,
+          'Reporte de posible inasistencia por revisar',
+          'Un cliente reportó que el técnico asignado no llegó.',
+          '/admin/inasistencias',
+        ),
+      ),
+    );
+    return vista;
+  }
+
+  async revisarNoLlegada(
+    id: string,
+    dto: RevisarNoLlegadaDto,
+    user: AuthenticatedUser,
+  ) {
+    const solicitud = await this.solicitudesRepository.findOneBy({ id });
+    if (!solicitud) {
+      throw new NotFoundException('Solicitud no encontrada');
+    }
+    if (solicitud.estado_reporte_no_llegada !== 'pendiente') {
+      throw new BadRequestException('El reporte ya fue revisado o no existe');
+    }
+
+    const resultado = await this.solicitudesRepository.update(
+      { id, estado_reporte_no_llegada: 'pendiente' },
+      {
+        estado_reporte_no_llegada: dto.decision,
+        fecha_revision_no_llegada: new Date(),
+        nota_revision_no_llegada: dto.nota?.trim() || null,
+        admin_revision_no_llegada_id: user.id,
+      },
+    );
+    if (!resultado.affected) {
+      throw new ConflictException('El reporte ya fue revisado por otro administrador');
+    }
+    const vista = await this.detalle(id, user);
+    const confirmada = dto.decision === 'confirmada';
+    const titulo = confirmada
+      ? 'Inasistencia confirmada'
+      : 'Reporte de inasistencia descartado';
+    const mensaje = confirmada
+      ? 'La revisión administrativa confirmó que el técnico no llegó. El contador público del técnico se actualizó.'
+      : 'La revisión administrativa no confirmó la inasistencia. El reporte no afecta el contador público del técnico.';
+    const destinatarios = [solicitud.cliente_id, solicitud.tecnico_id].filter(
+      (destinatario): destinatario is string => Boolean(destinatario),
+    );
+    await Promise.all(
+      destinatarios.map((destinatario) =>
+        this.notificacionesService.actualizada(
+          destinatario,
+          vista,
+          titulo,
+          mensaje,
+          '/solicitudes',
+        ),
+      ),
+    );
+    return vista;
   }
 
   async rechazar(id: string, dto: RechazarSolicitudDto, user: AuthenticatedUser) {
@@ -338,6 +532,9 @@ export class SolicitudesService {
       'Solo el técnico destinatario puede completar la solicitud',
     );
     this.verEstado(solicitud, [EstadoSolicitud.ACEPTADA], 'Solo se puede completar una solicitud aceptada');
+    if (!solicitud.fecha_llegada_tecnico) {
+      throw new BadRequestException('Registra tu llegada antes de iniciar la completación');
+    }
 
     const codigo = this.generarCodigo();
     const expiracion = new Date(Date.now() + 10 * 60 * 1000);
@@ -371,6 +568,9 @@ export class SolicitudesService {
     }
     if (solicitud.estado !== EstadoSolicitud.ACEPTADA) {
       throw new BadRequestException('La solicitud no está en estado aceptada');
+    }
+    if (!solicitud.fecha_llegada_tecnico) {
+      throw new BadRequestException('El técnico debe registrar su llegada antes de confirmar');
     }
     const codigoNormalizado = typeof codigo === 'string' ? codigo.trim() : '';
     if (!/^\d{4}$/.test(codigoNormalizado)) {
@@ -469,4 +669,13 @@ export class SolicitudesService {
     return typeof apellido === 'string' ? apellido : '';
   }
 
+  private fechaHoraPropuesta(
+    solicitud: Pick<Solicitud, 'fecha_propuesta' | 'hora_propuesta'>,
+  ): Date | null {
+    if (!solicitud.fecha_propuesta || !solicitud.hora_propuesta) return null;
+    const fecha = String(solicitud.fecha_propuesta).slice(0, 10);
+    const hora = String(solicitud.hora_propuesta).slice(0, 5);
+    const propuesta = new Date(`${fecha}T${hora}:00-05:00`);
+    return Number.isNaN(propuesta.getTime()) ? null : propuesta;
+  }
 }

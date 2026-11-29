@@ -42,6 +42,7 @@ function solicitudConCodigo(overrides: Partial<Solicitud> = {}): Solicitud {
     estado: EstadoSolicitud.ACEPTADA,
     codigo_completacion: '1234',
     fecha_expiracion_codigo: new Date(Date.now() + 60_000),
+    fecha_llegada_tecnico: new Date(),
     codigo_fallido: false,
     codigo_intentos: 0,
     ...overrides,
@@ -63,7 +64,7 @@ function createSolicitudesService() {
   const service = new SolicitudesService(
     solicitudesRepository,
     repository<SolicitudCategoria>(),
-    repository<Usuario>(),
+    repository<Usuario>({ find: asyncMock().mockResolvedValue([]) }),
     perfilesRepository,
     repository<DisponibilidadTecnico>(),
     disponibilidadService as unknown as SolicitudesDisponibilidadService,
@@ -138,6 +139,82 @@ describe('SolicitudesService confirmation code', () => {
       }),
     );
     expect(perfilesRepository.increment).toHaveBeenCalled();
+  });
+});
+
+describe('SolicitudesService arrival and no-show workflow', () => {
+  it('requires the assigned technician to register arrival before completing', async () => {
+    const { service, solicitudesRepository } = createSolicitudesService();
+    const solicitud = solicitudConCodigo({ fecha_llegada_tecnico: null });
+    (solicitudesRepository.findOneBy as AsyncMock).mockResolvedValue(solicitud);
+
+    await expect(service.iniciarCompletacion(solicitud.id, tecnico)).rejects.toThrow(
+      'Registra tu llegada antes de iniciar la completación',
+    );
+    expect(solicitudesRepository.update).not.toHaveBeenCalled();
+  });
+
+  it('records arrival only once using the server timestamp', async () => {
+    const { service, solicitudesRepository } = createSolicitudesService();
+    const solicitud = solicitudConCodigo({ fecha_llegada_tecnico: null });
+    (solicitudesRepository.findOneBy as AsyncMock).mockResolvedValue(solicitud);
+    (solicitudesRepository.update as AsyncMock).mockResolvedValue({ affected: 1 });
+
+    await service.registrarLlegada(solicitud.id, tecnico);
+
+    const [where, changes] = (solicitudesRepository.update as AsyncMock).mock.calls[0];
+    expect(where).toEqual(
+      expect.objectContaining({ id: solicitud.id, estado: EstadoSolicitud.ACEPTADA }),
+    );
+    expect(changes).toEqual({ fecha_llegada_tecnico: expect.any(Date) });
+  });
+
+  it('does not allow reporting before the 30-minute grace period', async () => {
+    const { service, solicitudesRepository } = createSolicitudesService();
+    const solicitud = solicitudConCodigo({
+      fecha_llegada_tecnico: null,
+      fecha_propuesta: '2099-01-01',
+      hora_propuesta: '12:00',
+    });
+    (solicitudesRepository.findOneBy as AsyncMock).mockResolvedValue(solicitud);
+
+    await expect(
+      service.reportarNoLlegada(solicitud.id, { motivo: 'No llegó' }, cliente),
+    ).rejects.toThrow('Espera 30 minutos');
+    expect(solicitudesRepository.update).not.toHaveBeenCalled();
+  });
+
+  it('does not create a no-show report after arrival was registered', async () => {
+    const { service, solicitudesRepository } = createSolicitudesService();
+    const solicitud = solicitudConCodigo({ fecha_llegada_tecnico: new Date() });
+    (solicitudesRepository.findOneBy as AsyncMock).mockResolvedValue(solicitud);
+
+    await expect(
+      service.reportarNoLlegada(solicitud.id, { motivo: 'No llegó' }, cliente),
+    ).rejects.toThrow('registró su llegada');
+    expect(solicitudesRepository.update).not.toHaveBeenCalled();
+  });
+
+  it('cancels the request and keeps the report pending admin review', async () => {
+    const { service, solicitudesRepository } = createSolicitudesService();
+    const solicitud = solicitudConCodigo({
+      fecha_llegada_tecnico: null,
+      fecha_propuesta: '2020-01-01',
+      hora_propuesta: '12:00',
+    });
+    (solicitudesRepository.findOneBy as AsyncMock).mockResolvedValue(solicitud);
+    (solicitudesRepository.update as AsyncMock).mockResolvedValue({ affected: 1 });
+
+    await service.reportarNoLlegada(solicitud.id, { motivo: 'No se presentó al servicio' }, cliente);
+
+    expect(solicitudesRepository.update).toHaveBeenCalledWith(
+      expect.objectContaining({ id: solicitud.id, estado: EstadoSolicitud.ACEPTADA }),
+      expect.objectContaining({
+        estado: EstadoSolicitud.CANCELADA,
+        estado_reporte_no_llegada: 'pendiente',
+        motivo_reporte_no_llegada: 'No se presentó al servicio',
+      }),
+    );
   });
 });
 

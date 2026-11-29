@@ -94,7 +94,7 @@ function moneda(valor: number) {
         </div>
       </div>
 
-      <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-5">
         <div class="rounded-lg bg-pacific/5 p-3">
           <p class="text-xs text-muted">Calificación</p>
           <div class="mt-1 flex items-center gap-1">
@@ -111,6 +111,13 @@ function moneda(valor: number) {
         <div class="rounded-lg bg-pacific/5 p-3">
           <p class="text-xs text-muted">Servicios completados</p>
           <p class="mt-1 font-semibold text-ink">{{ perfil.perfil.total_servicios_completados }}</p>
+        </div>
+        <div class="rounded-lg bg-amber-50 p-3">
+          <p class="text-xs text-amber-800">Inasistencias confirmadas</p>
+          <p class="mt-1 font-semibold text-amber-900">
+            {{ perfil.perfil.total_inasistencias_confirmadas }}
+          </p>
+          <p class="mt-1 text-[11px] text-amber-800">Revisadas por administración</p>
         </div>
         <div class="rounded-lg bg-pacific/5 p-3">
           <p class="text-xs text-muted">Experiencia</p>

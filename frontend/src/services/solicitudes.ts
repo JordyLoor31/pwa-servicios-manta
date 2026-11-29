@@ -8,6 +8,10 @@ import type {
 } from '../types/solicitudes'
 
 export const solicitudesApi = {
+  listarReportesNoLlegada() {
+    return api.get<ReporteNoLlegada[]>('/solicitudes/admin/reportes-no-llegada')
+  },
+
   listar(ruta: string, page: number, limit: number, estado?: string) {
     const parametros = new URLSearchParams({ page: String(page), limit: String(limit) })
     if (estado) parametros.set('estado', estado)
@@ -28,6 +32,21 @@ export const solicitudesApi = {
 
   cancelar(id: string) {
     return api.patch(`/solicitudes/${id}/cancelar`, {})
+  },
+
+  registrarLlegada(id: string) {
+    return api.post<Solicitud>(`/solicitudes/${id}/registrar-llegada`, {})
+  },
+
+  reportarNoLlegada(id: string, motivo: string) {
+    return api.post<Solicitud>(`/solicitudes/${id}/reportar-no-llegada`, { motivo })
+  },
+
+  revisarNoLlegada(id: string, decision: 'confirmada' | 'descartada', nota?: string) {
+    return api.patch<Solicitud>(`/solicitudes/${id}/revisar-no-llegada`, {
+      decision,
+      nota,
+    })
   },
 
   calificar(id: string, payload: { calificacion: number; comentario?: string }) {
@@ -89,4 +108,20 @@ export const solicitudesApi = {
     if (categorias.length > 0) parametros.set('categorias', categorias.join(','))
     return api.get<string[]>(`/perfiles-tecnico/disponibles/horas?${parametros.toString()}`)
   },
+}
+
+export interface ReporteNoLlegada {
+  solicitud_id: string
+  descripcion: string
+  fecha_propuesta: string | null
+  hora_propuesta: string | null
+  fecha_llegada_tecnico: string | null
+  fecha_reporte: string | null
+  motivo: string
+  cliente_id: string
+  cliente_nombres: string
+  cliente_apellidos: string
+  tecnico_id: string | null
+  tecnico_nombres: string | null
+  tecnico_apellidos: string | null
 }

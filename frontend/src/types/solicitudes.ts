@@ -38,6 +38,10 @@ export interface Solicitud {
   fecha_solicitud: string
   fecha_aceptacion: string | null
   fecha_completada: string | null
+  fecha_llegada_tecnico?: string | null
+  fecha_reporte_no_llegada?: string | null
+  motivo_reporte_no_llegada?: string | null
+  estado_reporte_no_llegada?: 'pendiente' | 'confirmada' | 'descartada' | null
   cliente: UsuarioResumen
   tecnico: UsuarioResumen | null
   unidad_cobro?: 'por_hora' | 'por_servicio' | 'por_visita' | null
