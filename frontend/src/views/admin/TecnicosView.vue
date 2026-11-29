@@ -8,7 +8,8 @@ import Skeleton from 'primevue/skeleton'
 import InputText from 'primevue/inputtext'
 import Dialog from 'primevue/dialog'
 import Toast from 'primevue/toast'
-import AppHeader from '../../components/layout/AppHeader.vue'
+import AppLayout from '../../components/layout/AppLayout.vue'
+import AppPageHeader from '../../components/layout/AppPageHeader.vue'
 import { useTecnicosAdmin } from '../../composables/tecnicos/useTecnicosAdmin'
 import {
   ETIQUETAS_ESTADO,
@@ -51,27 +52,26 @@ onMounted(cargar)
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-cloud">
-    <AppHeader />
-    <section class="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+  <AppLayout>
+    <section class="app-page">
       <Toast />
 
-      <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 class="text-2xl font-semibold text-ink">Gestión de técnicos</h1>
-          <p class="mt-1 text-sm text-muted">
-            Revisa los perfiles técnicos y sus certificaciones.
-          </p>
-        </div>
-        <Button
-          label="Actualizar"
-          icon="pi pi-refresh"
-          severity="secondary"
-          variant="outlined"
-          :disabled="cargando"
-          @click="cargar"
-        />
-      </div>
+      <AppPageHeader
+        titulo="Gestión de técnicos"
+        subtitulo="Revisa los perfiles técnicos y sus certificaciones."
+        icono="pi pi-wrench"
+      >
+        <template #acciones>
+          <Button
+            label="Actualizar"
+            icon="pi pi-refresh"
+            severity="secondary"
+            variant="outlined"
+            :disabled="cargando"
+            @click="cargar"
+          />
+        </template>
+      </AppPageHeader>
 
       <div class="mb-4">
         <div class="relative w-full max-w-sm">
@@ -94,7 +94,7 @@ onMounted(cargar)
         </div>
       </div>
 
-      <div class="rounded-2xl border border-pacific/10 bg-card p-4 shadow-sm sm:p-5">
+      <div class="surface-panel p-3 sm:p-4">
         <DataTable
           :value="filas"
           lazy
@@ -311,5 +311,5 @@ onMounted(cargar)
         </template>
       </Dialog>
     </section>
-  </div>
+  </AppLayout>
 </template>

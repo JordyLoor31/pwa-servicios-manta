@@ -71,30 +71,83 @@ const warnButton = {
 }
 
 const secondaryButton = {
-  background: '{teal.700}',
-  hoverBackground: '{teal.800}',
-  activeBackground: '{teal.900}',
-  borderColor: '{teal.700}',
-  hoverBorderColor: '{teal.800}',
-  activeBorderColor: '{teal.900}',
-  color: '#ffffff',
-  hoverColor: '#ffffff',
-  activeColor: '#ffffff',
+  background: 'light-dark({surface.100}, {surface.800})',
+  hoverBackground: 'light-dark({surface.200}, {surface.700})',
+  activeBackground: 'light-dark({surface.300}, {surface.600})',
+  borderColor: 'light-dark({surface.200}, {surface.700})',
+  hoverBorderColor: 'light-dark({surface.300}, {surface.600})',
+  activeBorderColor: 'light-dark({surface.300}, {surface.600})',
+  color: 'light-dark({surface.800}, {surface.50})',
+  hoverColor: 'light-dark({surface.900}, {surface.0})',
+  activeColor: 'light-dark({surface.900}, {surface.0})',
 }
 
 const outlinedSecondaryButton = {
-  hoverBackground: '{teal.50}',
-  activeBackground: '{teal.100}',
-  borderColor: '{teal.500}',
-  color: 'light-dark({teal.700}, {teal.300})',
+  hoverBackground: 'light-dark({surface.50}, {surface.800})',
+  activeBackground: 'light-dark({surface.100}, {surface.700})',
+  borderColor: 'light-dark({surface.300}, {surface.600})',
+  color: 'light-dark({surface.700}, {surface.100})',
+}
+
+const darkSurface = {
+  '0': '#ffffff',
+  '50': '#eef2f4',
+  '100': '#dfe5e8',
+  '200': '#cbd4da',
+  '300': '#a9b6bf',
+  '400': '#8897a2',
+  '500': '#667781',
+  '600': '#4c5b66',
+  '700': '#2d4657',
+  '800': '#1d3341',
+  '900': '#172a35',
+  '950': '#0d1c26',
 }
 
 export const MantaPreset = definePreset(Aura, {
   primitive: {
     orange: ctaOrange,
     teal: turquoise,
+    borderRadius: {
+      none: '0',
+      xs: '4px',
+      sm: '6px',
+      md: '8px',
+      lg: '10px',
+      xl: '14px',
+    },
   },
   semantic: {
+    transitionDuration: '0.15s',
+    colorScheme: {
+      light: {
+        surface,
+        content: {
+          borderColor: '{surface.200}',
+        },
+        formField: {
+          borderColor: '{surface.300}',
+          hoverBorderColor: '{surface.400}',
+        },
+      },
+      dark: {
+        surface: darkSurface,
+        content: {
+          background: '{surface.900}',
+          borderColor: '{surface.700}',
+        },
+        formField: {
+          background: '{surface.950}',
+          borderColor: '{surface.700}',
+          hoverBorderColor: '{surface.600}',
+        },
+        overlay: {
+          popover: { background: '{surface.900}', borderColor: '{surface.700}' },
+          modal: { background: '{surface.900}', borderColor: '{surface.700}' },
+          select: { background: '{surface.900}', borderColor: '{surface.700}' },
+        },
+      },
+    },
     primary: {
       ...pacific,
       color: '{primary.600}',
@@ -102,7 +155,6 @@ export const MantaPreset = definePreset(Aura, {
       hoverColor: '{primary.700}',
       activeColor: '{primary.800}',
     },
-    surface,
     formField: {
       focusBorderColor: '{teal.500}',
       floatLabelFocusColor: '{teal.600}',
@@ -112,10 +164,91 @@ export const MantaPreset = definePreset(Aura, {
     },
   },
   components: {
-    drawer: {
+    card: {
       root: {
-        background: '{surface.0}',
-        color: '{surface.800}',
+        borderRadius: '{border.radius.xl}',
+        shadow: '0 1px 2px 0 rgb(13 27 35 / 0.05), 0 0 0 1px light-dark(rgb(13 27 35 / 0.06), rgb(255 255 255 / 0.06))',
+      },
+      body: {
+        padding: '1.5rem',
+        gap: '0.75rem',
+      },
+      title: {
+        fontSize: '1.0625rem',
+        fontWeight: '600',
+      },
+    },
+    dialog: {
+      root: {
+        borderRadius: '{border.radius.xl}',
+        shadow: '0 24px 48px -12px rgb(13 27 35 / 0.25)',
+      },
+      header: {
+        padding: '1.25rem 1.5rem 0.75rem',
+      },
+      title: {
+        fontSize: '1.125rem',
+        fontWeight: '600',
+      },
+      content: {
+        padding: '0 1.5rem 1.25rem',
+      },
+      footer: {
+        padding: '0 1.5rem 1.25rem',
+        gap: '0.5rem',
+      },
+    },
+    datatable: {
+      headerCell: {
+        background: 'light-dark({surface.50}, {surface.950})',
+        color: '{text.muted.color}',
+        padding: '0.75rem 1rem',
+      },
+      bodyCell: {
+        padding: '0.875rem 1rem',
+      },
+      row: {
+        hoverBackground: 'light-dark({surface.50}, {surface.800})',
+      },
+    },
+    paginator: {
+      root: {
+        padding: '0.75rem 0.5rem 0',
+      },
+    },
+    menu: {
+      root: {
+        borderRadius: '{border.radius.lg}',
+      },
+      item: {
+        padding: '0.55rem 0.75rem',
+      },
+    },
+    popover: {
+      root: {
+        borderRadius: '{border.radius.lg}',
+      },
+    },
+    breadcrumb: {
+      root: {
+        padding: '0',
+        background: 'transparent',
+      },
+    },
+    tag: {
+      root: {
+        fontSize: '0.75rem',
+        fontWeight: '600',
+        padding: '0.2rem 0.55rem',
+        borderRadius: '{border.radius.sm}',
+      },
+      secondary: {
+        background: 'light-dark(#e8f4f8, #07495f)',
+        color: 'light-dark(#07495f, #e8f4f8)',
+      },
+      warn: {
+        background: 'light-dark(#fef4ea, #743612)',
+        color: 'light-dark(#8f4012, #fef4ea)',
       },
     },
     button: {
@@ -130,16 +263,6 @@ export const MantaPreset = definePreset(Aura, {
     inputtext: {
       root: {
         placeholderColor: 'light-dark(#4c5b66, #a9b6bf)',
-      },
-    },
-    tag: {
-      secondary: {
-        background: 'light-dark(#e8f4f8, #07495f)',
-        color: 'light-dark(#07495f, #e8f4f8)',
-      },
-      warn: {
-        background: 'light-dark(#fef4ea, #743612)',
-        color: 'light-dark(#8f4012, #fef4ea)',
       },
     },
   },

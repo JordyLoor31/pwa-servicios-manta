@@ -6,7 +6,8 @@ import Menu from 'primevue/menu'
 import Skeleton from 'primevue/skeleton'
 import Tag from 'primevue/tag'
 import Toast from 'primevue/toast'
-import AppHeader from '../../components/layout/AppHeader.vue'
+import AppLayout from '../../components/layout/AppLayout.vue'
+import AppPageHeader from '../../components/layout/AppPageHeader.vue'
 import DireccionFormDialog from '../../components/direcciones/DireccionFormDialog.vue'
 import { useDirecciones } from '../../composables/direcciones/useDirecciones'
 import type { Direccion } from '../../types/direcciones'
@@ -65,17 +66,16 @@ onMounted(cargar)
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-cloud">
-    <AppHeader />
-    <section class="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+  <AppLayout>
+    <section class="app-page">
       <Toast />
 
-      <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 class="text-2xl font-semibold text-ink">Mis direcciones</h1>
-          <p class="mt-1 text-sm text-muted">Gestiona las direcciones donde recibes servicios.</p>
-        </div>
-        <div class="flex gap-2">
+      <AppPageHeader
+        titulo="Mis direcciones"
+        subtitulo="Gestiona las direcciones donde recibes servicios."
+        icono="pi pi-map-marker"
+      >
+        <template #acciones>
           <Button
             label="Actualizar"
             icon="pi pi-refresh"
@@ -85,20 +85,21 @@ onMounted(cargar)
             @click="cargar"
           />
           <Button label="Agregar dirección" icon="pi pi-plus" @click="abrirCrear" />
-        </div>
-      </div>
+        </template>
+      </AppPageHeader>
 
-      <div v-if="direcciones.length === 0 && !cargando" class="py-16 text-center">
-        <i class="pi pi-map-marker text-5xl text-muted" />
-        <p class="mt-4 text-sm text-muted">Aún no tienes direcciones registradas.</p>
-        <Button label="Agregar mi primera dirección" icon="pi pi-plus" class="mt-4" @click="abrirCrear" />
+      <div v-if="direcciones.length === 0 && !cargando" class="empty-state">
+        <span class="empty-state-icon"><i class="pi pi-map-marker" /></span>
+        <p class="text-sm font-semibold text-ink">Sin direcciones</p>
+        <p class="text-sm text-muted">Aún no tienes direcciones registradas.</p>
+        <Button label="Agregar mi primera dirección" icon="pi pi-plus" class="mt-3" @click="abrirCrear" />
       </div>
 
       <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div
           v-for="item in filas"
           :key="item.id"
-          class="rounded-2xl border border-pacific/10 bg-card p-4 shadow-sm"
+          class="list-card"
         >
           <template v-if="cargando">
             <div class="flex items-center justify-between">
@@ -199,5 +200,5 @@ onMounted(cargar)
         </template>
       </Dialog>
     </section>
-  </div>
+  </AppLayout>
 </template>

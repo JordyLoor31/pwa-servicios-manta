@@ -54,8 +54,8 @@ onMounted(async () => {
   <section id="categorias" class="scroll-mt-24">
     <div class="mb-5 flex items-end justify-between gap-4">
       <div>
-        <p class="text-sm font-semibold uppercase tracking-wider text-turquoise-600">Soluciones para cada necesidad</p>
-        <h2 class="mt-1 text-2xl font-bold text-ink sm:text-3xl">Explora nuestras categorías</h2>
+        <p class="text-xs font-semibold uppercase tracking-wider text-pacific-600 dark:text-pacific-300">Soluciones para cada necesidad</p>
+        <h2 class="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">Explora nuestras categorías</h2>
         <p class="mt-2 max-w-2xl text-sm leading-6 text-muted">Desde reparaciones hasta mantenimiento, encuentra el profesional que necesitas.</p>
       </div>
       <Tag v-if="categorias.length" :value="`${categorias.length} disponibles`" severity="info" rounded />
@@ -64,7 +64,7 @@ onMounted(async () => {
     <div v-if="cargando" class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
       <Card v-for="n in 8" :key="n" class="overflow-hidden"><template #header><Skeleton height="8rem" /></template><template #content><Skeleton width="70%" /><Skeleton class="mt-2" width="90%" /></template></Card>
     </div>
-    <div v-else-if="error" class="rounded-2xl border border-dashed border-pacific/20 bg-card p-8 text-center text-sm text-muted">No pudimos cargar las categorías. Intenta actualizar la página.</div>
+    <div v-else-if="error" class="empty-state text-sm text-muted">No pudimos cargar las categorías. Intenta actualizar la página.</div>
     <Carousel
       v-else-if="visibles.length"
       :value="visibles"
@@ -76,11 +76,11 @@ onMounted(async () => {
     >
       <CarouselContent class="min-h-[18rem]">
         <CarouselItem v-for="categoria in visibles" :key="categoria.id" class="basis-1/2 px-2 md:basis-1/3 xl:basis-1/4">
-          <Card class="group h-full overflow-hidden border-0 shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl">
+          <Card class="group h-full overflow-hidden transition-shadow hover:shadow-md">
             <template #header>
               <div class="relative h-36 overflow-hidden">
-                <img :src="imagenPara(categoria)" :alt="`Servicio de ${categoria.nombre}`" class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" loading="lazy" />
-                <div class="absolute inset-0 bg-gradient-to-t from-[#062c4d]/80 to-transparent" />
+                <img :src="imagenPara(categoria)" :alt="`Servicio de ${categoria.nombre}`" class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
+                <div class="absolute inset-0 bg-gradient-to-t from-pacific-950/70 via-pacific-950/10 to-transparent" />
                 <div class="absolute bottom-3 left-3 flex h-9 w-9 items-center justify-center rounded-xl bg-white/90 text-pacific shadow"><i :class="categoria.icono || 'pi pi-wrench'" /></div>
               </div>
             </template>
@@ -103,6 +103,6 @@ onMounted(async () => {
         </div>
       </div>
     </Carousel>
-    <div v-else class="rounded-2xl bg-card p-8 text-center text-sm text-muted">Aún no hay categorías activas.</div>
+    <div v-else class="empty-state text-sm text-muted">Aún no hay categorías activas.</div>
   </section>
 </template>

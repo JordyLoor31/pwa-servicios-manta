@@ -10,7 +10,8 @@ import Button from 'primevue/button'
 import Rating from 'primevue/rating'
 import Skeleton from 'primevue/skeleton'
 import Toast from 'primevue/toast'
-import AppHeader from '../../components/layout/AppHeader.vue'
+import AppLayout from '../../components/layout/AppLayout.vue'
+import AppPageHeader from '../../components/layout/AppPageHeader.vue'
 import StepperStep from '../../components/stepper/StepperStep.vue'
 import DatosStep from '../../components/perfil-tecnico/DatosStep.vue'
 import CategoriasTecnicoStep from '../../components/perfil-tecnico/CategoriasTecnicoStep.vue'
@@ -69,16 +70,20 @@ const {
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-cloud">
-    <AppHeader />
+  <AppLayout>
 
-    <section class="flex flex-1 items-center justify-center p-4">
+    <section class="app-page">
       <Toast />
-      <div class="w-full max-w-3xl">
-        <div class="mb-6 flex items-center justify-between gap-3">
-          <h1 class="text-2xl font-semibold text-ink">Tu perfil de técnico</h1>
-          <Button icon="pi pi-home" label="Inicio" severity="secondary" variant="text" @click="router.push('/')" />
-        </div>
+      <div class="mx-auto w-full max-w-3xl">
+        <AppPageHeader
+          titulo="Tu perfil de técnico"
+          subtitulo="Completa tus datos, servicios y tarifas para recibir solicitudes."
+          icono="pi pi-briefcase"
+        >
+          <template #acciones>
+            <Button icon="pi pi-home" label="Inicio" severity="secondary" variant="text" @click="router.push('/')" />
+          </template>
+        </AppPageHeader>
 
         <Stepper v-model:value="activeStep" class="basis-160 min-w-0">
           <StepList>
@@ -157,7 +162,7 @@ const {
           </StepPanels>
         </Stepper>
 
-        <div id="resenas" class="mt-10 rounded-2xl border border-pacific/10 bg-card p-5 shadow-sm">
+        <div id="resenas" class="mt-10 surface-panel p-5">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 class="text-lg font-semibold text-ink">Mis calificaciones</h2>
@@ -196,5 +201,5 @@ const {
         </div>
       </div>
     </section>
-  </div>
+  </AppLayout>
 </template>

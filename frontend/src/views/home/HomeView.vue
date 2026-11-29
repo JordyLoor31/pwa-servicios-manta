@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import Message from 'primevue/message'
-import AppHeader from '../../components/layout/AppHeader.vue'
+import AppLayout from '../../components/layout/AppLayout.vue'
 import HomeBenefits from '../../components/home/HomeBenefits.vue'
 import HomeCategoryGrid from '../../components/home/HomeCategoryGrid.vue'
 import HomeDownloadSection from '../../components/home/HomeDownloadSection.vue'
@@ -63,15 +63,13 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="system-page flex min-h-screen flex-col">
-    <AppHeader />
-
-    <div class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-8 px-4 py-6 sm:gap-12 sm:px-6 sm:py-10 lg:px-8">
+  <AppLayout>
+    <div class="app-page flex flex-col gap-8 sm:gap-10">
       <Message
         v-if="errorVerificacion"
         severity="error"
         :closable="false"
-        class="mx-auto w-full max-w-4xl"
+        class="w-full"
       >
         <p>No se pudo verificar tu configuración guardada. No te pediremos completarla como si fuera una cuenta nueva.</p>
         <p class="mt-1 text-sm">{{ errorVerificacion }} Recarga la página para volver a intentar.</p>
@@ -80,7 +78,7 @@ onMounted(() => {
         v-if="configuracionPendiente"
         severity="warn"
         :closable="false"
-        class="mx-auto w-full max-w-4xl"
+        class="w-full"
       >
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -148,5 +146,5 @@ onMounted(() => {
         />
       </template>
     </Dialog>
-  </div>
+  </AppLayout>
 </template>

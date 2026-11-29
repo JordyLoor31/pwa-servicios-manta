@@ -10,10 +10,10 @@ const beneficios = [
 
 <template>
   <section class="grid gap-4 md:grid-cols-3">
-    <Card v-for="beneficio in beneficios" :key="beneficio.titulo" class="border border-slate-200/80 shadow-sm transition-transform hover:-translate-y-1 dark:border-white/10">
+    <Card v-for="beneficio in beneficios" :key="beneficio.titulo" class="h-full transition-shadow hover:shadow-md">
       <template #content>
         <div class="flex gap-4">
-          <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-turquoise-50 text-xl text-turquoise-600 dark:bg-turquoise-900/30">
+          <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-pacific-50 text-lg text-pacific-600 dark:bg-pacific-900/40 dark:text-pacific-300">
             <i :class="beneficio.icono" />
           </div>
           <div>

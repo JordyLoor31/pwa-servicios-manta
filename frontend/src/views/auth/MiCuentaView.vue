@@ -8,7 +8,7 @@ import Toast from 'primevue/toast'
 import Divider from 'primevue/divider'
 import Avatar from 'primevue/avatar'
 import Badge from 'primevue/badge'
-import AppHeader from '../../components/layout/AppHeader.vue'
+import AppLayout from '../../components/layout/AppLayout.vue'
 import AppProgressSpinner from '../../components/layout/AppProgressSpinner.vue'
 import { useRouter } from 'vue-router'
 import { useAuthz } from '../../composables/auth/useAuthz'
@@ -51,26 +51,30 @@ async function onGuardar() {
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-cloud">
-    <AppHeader />
-    <div v-if="cargando" class="fixed inset-0 z-[60] flex items-center justify-center bg-white/80">
+  <AppLayout>
+    <div v-if="cargando" class="fixed inset-0 z-[60] flex items-center justify-center bg-[var(--color-cloud)]/80 backdrop-blur-sm">
       <AppProgressSpinner />
     </div>
-    <section class="mx-auto flex w-full max-w-5xl flex-1 px-4 py-8">
+    <section class="app-page flex">
       <Toast />
 
       <div class="w-full max-w-2xl mx-auto space-y-5">
         <!-- Header con avatar y rol -->
-        <Card class="bg-gradient-to-r from-pacific to-pacific/80 text-white">
+        <Card>
           <template #content>
-            <div class="flex items-center gap-4">
-              <Avatar size="xlarge" :label="iniciales" class="bg-white/20 border-2 border-white/30" />
-              <div class="flex-1">
-                <h1 class="text-2xl font-bold">{{ usuario?.nombres }} {{ usuario?.apellidos }}</h1>
-                <p class="text-white/90">{{ usuario?.email }}</p>
-                <div class="mt-2 flex items-center gap-2">
-                  <Badge :value="rolLabel" :severity="usuario?.rol === 'tecnico' ? 'success' : usuario?.rol === 'admin' ? 'danger' : 'info'" size="large" />
-                  <span class="text-white/70 text-sm">Cuenta verificada</span>
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+              <Avatar size="xlarge" shape="circle" :label="iniciales" class="user-avatar user-avatar--xl" />
+              <div class="min-w-0 flex-1">
+                <h1 class="truncate text-xl font-bold tracking-tight text-ink sm:text-2xl">
+                  {{ usuario?.nombres }} {{ usuario?.apellidos }}
+                </h1>
+                <p class="truncate text-sm text-muted">{{ usuario?.email }}</p>
+                <div class="mt-2.5 flex flex-wrap items-center gap-2">
+                  <Badge :value="rolLabel" :severity="usuario?.rol === 'tecnico' ? 'success' : usuario?.rol === 'admin' ? 'danger' : 'info'" />
+                  <span class="flex items-center gap-1 text-xs text-muted">
+                    <i class="pi pi-verified text-xs text-emerald-600 dark:text-emerald-400" />
+                    Cuenta verificada
+                  </span>
                 </div>
               </div>
             </div>
@@ -87,7 +91,7 @@ async function onGuardar() {
           </template>
           <template #content>
             <form class="space-y-4" @submit.prevent="onGuardar">
-              <div class="grid grid-cols-2 gap-4">
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="flex flex-col gap-2">
                   <Label for="nombres">Nombres</Label>
                   <InputText id="nombres" v-model="nombres" type="text" />
@@ -97,9 +101,9 @@ async function onGuardar() {
                   <InputText id="apellidos" v-model="apellidos" type="text" />
                 </div>
               </div>
-              <Button severity="warn" class="w-full" :loading="cargando" type="submit">
-                Guardar cambios
-              </Button>
+              <div class="flex justify-end">
+                <Button label="Guardar cambios" icon="pi pi-check" class="w-full sm:w-auto" :loading="cargando" type="submit" />
+              </div>
             </form>
           </template>
         </Card>
@@ -187,5 +191,5 @@ async function onGuardar() {
         </Card>
       </div>
     </section>
-  </div>
+  </AppLayout>
 </template>

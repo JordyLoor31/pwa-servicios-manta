@@ -3,9 +3,11 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Skeleton from 'primevue/skeleton'
+import SelectButton from 'primevue/selectbutton'
 import Tag from 'primevue/tag'
 import Toast from 'primevue/toast'
-import AppHeader from '../../components/layout/AppHeader.vue'
+import AppLayout from '../../components/layout/AppLayout.vue'
+import AppPageHeader from '../../components/layout/AppPageHeader.vue'
 import NuevaSolicitudDialog from '../../components/solicitudes/NuevaSolicitudDialog.vue'
 import CalificarServicioDialog from '../../components/solicitudes/CalificarServicioDialog.vue'
 import { useSolicitudes } from '../../composables/solicitudes/useSolicitudes'
@@ -69,49 +71,42 @@ useSolicitudEvents({ actualizada: () => void cargar() })
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-cloud">
-    <AppHeader />
-    <section class="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+  <AppLayout>
+    <section class="app-page">
       <Toast />
 
-      <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 class="text-2xl font-semibold text-ink">Mis solicitudes</h1>
-          <p class="mt-1 text-sm text-muted">
-            {{ total }} {{ total === 1 ? 'solicitud' : 'solicitudes' }} de servicio a técnicos.
-          </p>
-        </div>
-        <Button label="Nueva solicitud" icon="pi pi-plus" @click="abrirFormulario" />
+      <AppPageHeader titulo="Mis solicitudes" icono="pi pi-list-check">
+        <template #subtitulo>{{ total }} {{ total === 1 ? 'solicitud' : 'solicitudes' }} de servicio a técnicos.</template>
+        <template #acciones>
+          <Button label="Nueva solicitud" icon="pi pi-plus" @click="abrirFormulario" />
+        </template>
+      </AppPageHeader>
+
+      <div class="-mx-1 mb-5 overflow-x-auto px-1 pb-1">
+        <SelectButton
+          :model-value="filtroEstado"
+          :options="FRECUENCIAS"
+          option-label="label"
+          option-value="valor"
+          :allow-empty="false"
+          aria-label="Filtrar por estado"
+          class="filter-segmented"
+          @update:model-value="cambiarFiltroEstado"
+        />
       </div>
 
-      <div class="mb-4 flex flex-wrap gap-2">
-        <button
-          v-for="frecuencia in FRECUENCIAS"
-          :key="frecuencia.label"
-          type="button"
-          class="rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors"
-          :class="
-            filtroEstado === frecuencia.valor
-              ? 'bg-pacific text-white'
-              : 'border border-pacific/20 bg-card text-muted hover:text-pacific'
-          "
-          @click="cambiarFiltroEstado(frecuencia.valor)"
-        >
-          {{ frecuencia.label }}
-        </button>
-      </div>
-
-      <div v-if="solicitudes.length === 0 && !cargando" class="py-16 text-center">
-        <i class="pi pi-inbox text-5xl text-muted" />
-        <p class="mt-4 text-sm text-muted">Aún no has solicitado ningún servicio.</p>
-        <Button label="Solicitar mi primer servicio" icon="pi pi-plus" class="mt-4" @click="abrirFormulario" />
+      <div v-if="solicitudes.length === 0 && !cargando" class="empty-state">
+        <span class="empty-state-icon"><i class="pi pi-inbox" /></span>
+        <p class="text-sm font-semibold text-ink">Sin solicitudes</p>
+        <p class="text-sm text-muted">Aún no has solicitado ningún servicio.</p>
+        <Button label="Solicitar mi primer servicio" icon="pi pi-plus" class="mt-3" @click="abrirFormulario" />
       </div>
 
       <div v-else class="flex flex-col gap-3">
         <div
           v-for="item in cargando ? placeholders : solicitudes"
           :key="item.id"
-          class="rounded-2xl border border-pacific/10 bg-card p-4 shadow-sm"
+          class="list-card"
         >
           <template v-if="cargando">
             <div class="flex items-center justify-between">
@@ -201,5 +196,5 @@ useSolicitudEvents({ actualizada: () => void cargar() })
         @calificada="onCalificada"
       />
     </section>
-  </div>
+  </AppLayout>
 </template>

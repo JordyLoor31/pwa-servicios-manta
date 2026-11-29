@@ -10,7 +10,7 @@ import Textarea from 'primevue/textarea'
 import Timeline from 'primevue/timeline'
 import Toast from 'primevue/toast'
 import { useToast } from 'primevue/usetoast'
-import AppHeader from '../../components/layout/AppHeader.vue'
+import AppLayout from '../../components/layout/AppLayout.vue'
 import PerfilTecnicoPublicoDialog from '../../components/perfil-tecnico/PerfilTecnicoPublicoDialog.vue'
 import ResenasCarousel from '../../components/perfil-tecnico/ResenasCarousel.vue'
 import CalificarServicioDialog from '../../components/solicitudes/CalificarServicioDialog.vue'
@@ -413,9 +413,8 @@ function onPostulacionEnviada() {
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-cloud">
-    <AppHeader />
-    <section class="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+  <AppLayout>
+    <section class="app-page">
       <Toast />
 
       <Button
@@ -460,7 +459,7 @@ function onPostulacionEnviada() {
 
         <div class="grid gap-6 lg:grid-cols-3">
           <div class="flex flex-col gap-6 lg:col-span-2">
-            <div class="rounded-2xl border border-pacific/10 bg-card p-5 shadow-sm">
+            <div class="surface-panel p-5">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p class="text-xs uppercase tracking-wide text-muted">
@@ -593,7 +592,7 @@ function onPostulacionEnviada() {
               </div>
             </div>
 
-            <div class="rounded-2xl border border-pacific/10 bg-card p-5 shadow-sm">
+            <div class="surface-panel p-5">
               <h2 class="text-lg font-semibold text-ink">Historial de la solicitud</h2>
               <p class="mt-1 text-sm text-muted">
                 Desde que se publicó la oferta hasta la finalización del servicio.
@@ -622,7 +621,7 @@ function onPostulacionEnviada() {
 
             <div
               v-if="esMiSolicitud && solicitud.estado === 'pendiente'"
-              class="rounded-2xl border border-pacific/10 bg-card p-5 shadow-sm"
+              class="surface-panel p-5"
             >
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -732,7 +731,7 @@ function onPostulacionEnviada() {
 
             <div
               v-if="!esTecnico && solicitud.tecnico"
-              class="rounded-2xl border border-pacific/10 bg-card p-5 shadow-sm"
+              class="surface-panel p-5"
             >
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -812,7 +811,7 @@ function onPostulacionEnviada() {
           </div>
 
           <aside class="flex flex-col gap-6">
-            <div class="rounded-2xl border border-pacific/10 bg-card p-5 shadow-sm">
+            <div class="surface-panel p-5">
               <h2 class="text-sm font-semibold text-ink">Acciones disponibles</h2>
               <div class="mt-3 flex flex-col gap-2">
                 <template v-if="esMiSolicitud">
@@ -894,7 +893,7 @@ function onPostulacionEnviada() {
               </div>
             </div>
 
-            <div class="rounded-2xl border border-pacific/10 bg-card p-5 text-sm shadow-sm">
+            <div class="surface-panel p-5 text-sm">
               <h2 class="text-sm font-semibold text-ink">Resumen</h2>
               <dl class="mt-3 flex flex-col gap-2">
                 <div class="flex items-start justify-between gap-3">
@@ -935,7 +934,7 @@ function onPostulacionEnviada() {
 
             <div
               v-if="solicitud.calificacion"
-              class="rounded-2xl border border-pacific/10 bg-card p-5 text-sm shadow-sm"
+              class="surface-panel p-5 text-sm"
             >
               <h2 class="text-sm font-semibold text-ink">Calificación del servicio</h2>
               <p
@@ -1029,5 +1028,5 @@ function onPostulacionEnviada() {
 
       <PerfilTecnicoPublicoDialog v-model:visible="perfilVisible" :tecnico-id="perfilTecnicoId" />
     </section>
-  </div>
+  </AppLayout>
 </template>
