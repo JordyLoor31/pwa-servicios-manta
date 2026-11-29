@@ -1,6 +1,7 @@
 import { createApp } from 'vue'
 import PrimeVue from 'primevue/config'
 import ToastService from 'primevue/toastservice'
+import Tooltip from 'primevue/tooltip'
 import 'primeicons/primeicons.css'
 import router from './router'
 import { MantaPreset } from './theme/preset'
@@ -20,8 +21,12 @@ app.use(PrimeVue, {
   license: primeuiLicense,
   theme: {
     preset: MantaPreset,
+    options: {
+      darkModeSelector: '.dark',
+    },
   },
 })
 app.use(ToastService)
+app.directive('tooltip', Tooltip)
 
 app.mount('#app')

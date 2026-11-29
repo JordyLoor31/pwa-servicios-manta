@@ -3,7 +3,8 @@ import { onMounted } from 'vue'
 import Button from 'primevue/button'
 import Skeleton from 'primevue/skeleton'
 import Toast from 'primevue/toast'
-import AppHeader from '../../components/layout/AppHeader.vue'
+import AppLayout from '../../components/layout/AppLayout.vue'
+import AppPageHeader from '../../components/layout/AppPageHeader.vue'
 import { useDisponibilidad } from '../../composables/disponibilidad/useDisponibilidad'
 
 const { cargando, guardando, slots, dias, totalSlots, cargar, agregarSlot, quitarSlot, vaciar, guardar } =
@@ -18,19 +19,16 @@ onMounted(cargar)
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-cloud">
-    <AppHeader />
-    <section class="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+  <AppLayout>
+    <section class="app-page">
       <Toast />
 
-      <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 class="text-2xl font-semibold text-ink">Mi disponibilidad</h1>
-          <p class="mt-1 text-sm text-muted">
-            Define los días y horarios en los que atiendes servicios.
-          </p>
-        </div>
-        <div class="flex flex-wrap gap-2">
+      <AppPageHeader
+        titulo="Mi disponibilidad"
+        subtitulo="Define los días y horarios en los que atiendes servicios."
+        icono="pi pi-clock"
+      >
+        <template #acciones>
           <Button
             label="Actualizar"
             icon="pi pi-refresh"
@@ -54,11 +52,11 @@ onMounted(cargar)
             :disabled="cargando"
             @click="guardar"
           />
-        </div>
-      </div>
+        </template>
+      </AppPageHeader>
 
       <div v-if="cargando" class="flex flex-col gap-4">
-        <div v-for="i in 3" :key="i" class="rounded-2xl border border-pacific/10 bg-card p-4 shadow-sm">
+        <div v-for="i in 3" :key="i" class="list-card">
           <Skeleton width="6rem" height="1.25rem" />
           <Skeleton width="40%" height="1rem" class="mt-3" />
         </div>
@@ -72,7 +70,7 @@ onMounted(cargar)
           <div
             v-for="dia in dias"
             :key="dia.valor"
-            class="rounded-2xl border border-pacific/10 bg-card p-4 shadow-sm"
+            class="list-card"
           >
             <div class="flex items-center justify-between gap-2">
               <span class="font-semibold text-ink">{{ dia.nombre }}</span>
@@ -126,5 +124,5 @@ onMounted(cargar)
         </div>
       </div>
     </section>
-  </div>
+  </AppLayout>
 </template>

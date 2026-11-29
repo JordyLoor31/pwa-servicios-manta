@@ -1,33 +1,39 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
-import Drawer from 'primevue/drawer'
+import { RouterLink, useRouter } from 'vue-router'
+import Avatar from 'primevue/avatar'
 import Button from 'primevue/button'
-import AppInstallPrompt from './AppInstallPrompt.vue'
-import AppThemeToggle from './AppThemeToggle.vue'
-import AppProgressSpinner from './AppProgressSpinner.vue'
-import AppBreadcrumb from './AppBreadcrumb.vue'
-import Popover from 'primevue/popover'
 import Dialog from 'primevue/dialog'
+import Menu from 'primevue/menu'
+import OverlayBadge from 'primevue/overlaybadge'
+import Popover from 'primevue/popover'
+import AppBreadcrumb from './AppBreadcrumb.vue'
+import AppProgressSpinner from './AppProgressSpinner.vue'
 import { useTheme } from '../../composables/useTheme'
+import { useSidebar } from '../../composables/useSidebar'
 import { useAuthz, cerrarSesion } from '../../composables/auth/useAuthz'
 import { usarNotificaciones, limpiarNotificacionesNuevas, type Notificacion } from '../../composables/notificaciones/useNotificaciones'
-import { usePWAInstall } from '../../composables/usePWAInstall'
 
 const router = useRouter()
-const visible = ref(false)
 const saliendo = ref(false)
 const { isDark, toggle } = useTheme()
+const { abrirMenuMovil } = useSidebar()
 const { usuario, hasAnyRole } = useAuthz()
 const { solicitudesNuevas, notificaciones, marcarComoLeida, marcarTodasComoLeidas } = usarNotificaciones()
-const { canInstall, isIOS, showIosHint, promptInstall } = usePWAInstall()
 
 const popoverRef = ref<InstanceType<typeof Popover> | null>(null)
+const menuUsuarioRef = ref<InstanceType<typeof Menu> | null>(null)
 const notificacionSeleccionada = ref<Notificacion | null>(null)
 const detalleNotificacionVisible = ref(false)
 
+const autenticado = computed(() => hasAnyRole('cliente', 'tecnico', 'admin'))
+
 function togglePopover(event: MouseEvent) {
   popoverRef.value?.toggle(event)
+}
+
+function toggleMenuUsuario(event: MouseEvent) {
+  menuUsuarioRef.value?.toggle(event)
 }
 
 const iniciales = computed(() => {
@@ -47,40 +53,27 @@ const rolLabel = computed(() => {
   }
 })
 
-const menu = computed(() => {
-  const filas: { label: string; icon: string; ruta: string }[] = [
-    { label: 'Inicio', icon: 'pi pi-home', ruta: '/' },
-  ]
-  if (hasAnyRole('cliente', 'tecnico', 'admin')) {
-    filas.push({ label: 'Mi cuenta', icon: 'pi pi-user', ruta: '/cuenta' })
-  }
-  if (hasAnyRole('cliente')) {
-    filas.push({ label: 'Mis solicitudes', icon: 'pi pi-list-check', ruta: '/solicitudes' })
-  }
-  if (hasAnyRole('tecnico')) {
-    filas.push({ label: 'Solicitudes recibidas', icon: 'pi pi-inbox', ruta: '/solicitudes/recibidas' })
-    filas.push({ label: 'Mi disponibilidad', icon: 'pi pi-clock', ruta: '/disponibilidad' })
-    filas.push({ label: 'Mis certificaciones', icon: 'pi pi-id-card', ruta: '/certificaciones' })
-  }
-  if (hasAnyRole('cliente', 'tecnico', 'admin')) {
-    filas.push({ label: 'Mis direcciones', icon: 'pi pi-map-marker', ruta: '/direcciones' })
-  }
-  if (hasAnyRole('admin')) {
-    filas.push({ label: 'Categorías', icon: 'pi pi-tags', ruta: '/categorias' })
-    filas.push({ label: 'Usuarios', icon: 'pi pi-users', ruta: '/usuarios' })
-    filas.push({ label: 'Técnicos', icon: 'pi pi-wrench', ruta: '/tecnicos' })
-  }
-  return filas
-})
+const opcionesUsuario = computed(() => [
+  { label: 'Mi cuenta', icon: 'pi pi-user', command: () => navegar('/cuenta') },
+  { label: 'Mis direcciones', icon: 'pi pi-map-marker', command: () => navegar('/direcciones') },
+  { separator: true },
+  {
+    label: isDark.value ? 'Modo claro' : 'Modo oscuro',
+    icon: isDark.value ? 'pi pi-sun' : 'pi pi-moon',
+    command: toggle,
+  },
+  { separator: true },
+  { label: 'Cerrar sesión', icon: 'pi pi-sign-out', class: 'menu-item-danger', command: logout },
+])
 
 function navegar(ruta: string) {
-  visible.value = false
   if (ruta === router.currentRoute.value.path) return
   void router.push(ruta)
 }
 
 function irARecibidas() {
   limpiarNotificacionesNuevas()
+  popoverRef.value?.hide()
   if (router.currentRoute.value.path !== '/solicitudes/recibidas') {
     void router.push('/solicitudes/recibidas')
   }
@@ -93,8 +86,16 @@ function irANotificacion(notif: Notificacion) {
   popoverRef.value?.hide()
 }
 
+function verSolicitudNotificacion() {
+  detalleNotificacionVisible.value = false
+  void router.push(`/solicitudes/${notificacionSeleccionada.value?.solicitudId}`)
+}
+
+function horaNotificacion(fecha: Date) {
+  return fecha.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+}
+
 function logout() {
-  visible.value = false
   saliendo.value = true
   cerrarSesion()
   router.push('/login')
@@ -102,171 +103,172 @@ function logout() {
 </script>
 
 <template>
-  <div>
-    <div v-if="saliendo" class="fixed inset-0 z-[60] flex items-center justify-center bg-white/80">
+  <div class="contents">
+    <div
+      v-if="saliendo"
+      class="fixed inset-0 z-[60] flex items-center justify-center bg-[var(--color-cloud)]/80 backdrop-blur-sm"
+    >
       <AppProgressSpinner />
     </div>
-    <header
-      class="app-header sticky top-0 z-40 flex items-center gap-2 border-b border-pacific/10 bg-card/95 px-2 py-3 backdrop-blur sm:gap-3 sm:px-6"
-    >
-      <Button icon="pi pi-bars" text rounded aria-label="Abrir menú" @click="visible = true" />
-
-      <button class="flex items-center gap-2 border-0 bg-transparent" @click="navegar('/')">
-        <img src="/faviconcamello.png" alt="CamelloApp" class="h-8 w-8" />
-        <span class="hidden text-lg font-semibold tracking-tight text-pacific sm:inline">CamelloApp</span>
-      </button>
-
-      <AppBreadcrumb class="flex-1 min-w-0" />
-
-      <div class="flex items-center gap-2 sm:gap-3">
+    <header class="app-header">
+      <div class="flex h-full items-center gap-2 px-3 sm:gap-3 sm:px-6">
         <Button
-          v-if="hasAnyRole('cliente', 'tecnico', 'admin')"
-          icon="pi pi-bell"
+          v-if="autenticado"
+          icon="pi pi-bars"
           text
           rounded
-          aria-label="Notificaciones de solicitudes"
-          class="relative"
-          @click="togglePopover"
-        >
-          <span
-            v-if="solicitudesNuevas > 0"
-            class="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold leading-none text-white"
-          >
-            {{ solicitudesNuevas > 9 ? '9+' : solicitudesNuevas }}
-          </span>
-        </Button>
+          severity="secondary"
+          aria-label="Abrir menú"
+          class="lg:!hidden"
+          @click="abrirMenuMovil"
+        />
 
-        <Popover ref="popoverRef" v-if="hasAnyRole('cliente', 'tecnico', 'admin')" appendTo="self" :dismissable="true">
-          <div class="w-80 p-2">
-              <div class="flex items-center justify-between mb-2">
-                <h3 class="text-sm font-semibold text-ink">Notificaciones</h3>
-                <Button
-                  v-if="solicitudesNuevas > 0"
-                  label="Marcar todas como leídas"
-                  text
-                  size="small"
-                  class="p-0 text-xs"
-                  @click="marcarTodasComoLeidas"
-                />
-              </div>
-              <div class="max-h-60 overflow-y-auto">
-                <div
-                  v-if="notificaciones.length === 0"
-                  class="py-4 text-center text-sm text-muted"
-                >
-                  Sin notificaciones
+        <RouterLink
+          to="/"
+          class="flex shrink-0 items-center gap-2"
+          :class="{ 'lg:hidden': autenticado }"
+          aria-label="CamelloApp, ir al inicio"
+        >
+          <img src="/faviconcamello.png" alt="" class="h-8 w-8 rounded-lg" />
+          <span class="hidden text-[1.05rem] font-bold tracking-tight text-ink sm:inline">CamelloApp</span>
+        </RouterLink>
+
+        <AppBreadcrumb v-if="autenticado" class="min-w-0 flex-1" />
+        <div v-else class="flex-1" />
+
+        <div class="flex shrink-0 items-center gap-1 sm:gap-1.5">
+          <Button
+            v-tooltip.bottom="isDark ? 'Modo claro' : 'Modo oscuro'"
+            :icon="isDark ? 'pi pi-sun' : 'pi pi-moon'"
+            text
+            rounded
+            severity="secondary"
+            :aria-label="isDark ? 'Activar modo claro' : 'Activar modo oscuro'"
+            class="!hidden sm:!inline-flex"
+            @click="toggle"
+          />
+
+          <template v-if="autenticado">
+            <OverlayBadge
+              v-if="solicitudesNuevas > 0"
+              :value="solicitudesNuevas > 9 ? '9+' : solicitudesNuevas"
+              severity="danger"
+              size="small"
+              class="header-badge"
+            >
+              <Button
+                icon="pi pi-bell"
+                text
+                rounded
+                severity="secondary"
+                :aria-label="`Notificaciones: ${solicitudesNuevas} sin leer`"
+                @click="togglePopover"
+              />
+            </OverlayBadge>
+            <Button
+              v-else
+              v-tooltip.bottom="'Notificaciones'"
+              icon="pi pi-bell"
+              text
+              rounded
+              severity="secondary"
+              aria-label="Notificaciones de solicitudes"
+              @click="togglePopover"
+            />
+
+            <Popover ref="popoverRef" :dismissable="true">
+              <div class="w-[min(22rem,calc(100vw-2.5rem))]">
+                <div class="flex items-center justify-between gap-2 px-1 pb-3">
+                  <div>
+                    <h3 class="text-sm font-semibold text-ink">Notificaciones</h3>
+                    <p class="text-xs text-muted">
+                      {{ solicitudesNuevas > 0 ? `${solicitudesNuevas} sin leer` : 'Estás al día' }}
+                    </p>
+                  </div>
+                  <Button
+                    v-if="solicitudesNuevas > 0"
+                    label="Marcar como leídas"
+                    text
+                    size="small"
+                    class="!px-2 !py-1 text-xs"
+                    @click="marcarTodasComoLeidas"
+                  />
                 </div>
-                <div
-                  v-else
-                  v-for="notif in notificaciones"
-                  :key="notif.id"
-                  class="relative p-3 hover:bg-pacific/5 rounded-lg cursor-pointer border-b border-pacific/10 last:border-0"
-                  @click="irANotificacion(notif)"
-                >
-                  <div class="flex items-start gap-2">
-                    <div
-                      :class="[
-                        'flex h-8 w-8 items-center justify-center rounded-full shrink-0',
-                        notif.tipo === 'solicitud.nueva' ? 'bg-pacific/10 text-pacific' : 'bg-amber/10 text-amber',
-                      ]"
+                <div class="-mx-1 max-h-80 overflow-y-auto border-t border-[var(--p-content-border-color)] pt-1">
+                  <div v-if="notificaciones.length === 0" class="flex flex-col items-center gap-2 py-8 text-center">
+                    <span class="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--p-surface-100)] text-muted dark:bg-[var(--p-surface-800)]">
+                      <i class="pi pi-bell-slash" />
+                    </span>
+                    <p class="text-sm text-muted">Sin notificaciones</p>
+                  </div>
+                  <button
+                    v-for="notif in notificaciones"
+                    v-else
+                    :key="notif.id"
+                    type="button"
+                    class="flex w-full items-start gap-3 rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-[var(--p-surface-100)] dark:hover:bg-[var(--p-surface-800)]"
+                    @click="irANotificacion(notif)"
+                  >
+                    <span
+                      class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
+                      :class="notif.tipo === 'solicitud.nueva' ? 'bg-pacific/10 text-pacific dark:text-pacific-300' : 'bg-coral/10 text-coral-700 dark:text-coral-300'"
                     >
-                      <i
-                        :class="notif.tipo === 'solicitud.nueva' ? 'pi pi-plus' : 'pi pi-sync'"
-                        class="text-sm"
-                      />
-                    </div>
-                    <div class="flex-1 min-w-0">
-                      <p class="text-sm font-medium text-ink" :class="{ 'line-through text-muted': notif.leida }">
+                      <i :class="notif.tipo === 'solicitud.nueva' ? 'pi pi-plus' : 'pi pi-sync'" class="text-xs" />
+                    </span>
+                    <span class="min-w-0 flex-1">
+                      <span class="block text-sm text-ink" :class="notif.leida ? 'font-normal text-muted' : 'font-semibold'">
                         {{ notif.titulo }}
-                      </p>
-                      <p class="text-xs text-muted truncate">{{ notif.mensaje }}</p>
-                      <p class="mt-1 text-[10px] text-muted">{{ notif.fecha.toLocaleTimeString() }}</p>
-                    </div>
-                    <div
-                      v-if="!notif.leida"
-                      class="flex h-2 w-2 shrink-0 items-center justify-center rounded-full bg-pacific"
-                    />
+                      </span>
+                      <span class="block truncate text-xs text-muted">{{ notif.mensaje }}</span>
+                      <span class="mt-0.5 block text-[11px] text-muted">{{ horaNotificacion(notif.fecha) }}</span>
+                    </span>
+                    <span v-if="!notif.leida" class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-pacific" aria-label="No leída" />
+                  </button>
+                </div>
+                <div v-if="hasAnyRole('tecnico')" class="border-t border-[var(--p-content-border-color)] pt-2 text-center">
+                  <Button label="Ver solicitudes recibidas" text size="small" class="w-full" @click="irARecibidas" />
+                </div>
+              </div>
+            </Popover>
+
+            <div class="mx-1 hidden h-6 w-px bg-[var(--p-content-border-color)] sm:block" />
+
+            <button
+              type="button"
+              class="user-trigger"
+              aria-haspopup="true"
+              aria-label="Menú de usuario"
+              @click="toggleMenuUsuario"
+            >
+              <Avatar :label="iniciales" shape="circle" class="user-avatar" />
+              <span class="hidden min-w-0 text-left md:block">
+                <span class="block max-w-[11rem] truncate text-sm font-semibold leading-tight text-ink">
+                  {{ usuario?.nombres }} {{ usuario?.apellidos }}
+                </span>
+                <span class="block text-xs leading-tight text-muted">{{ rolLabel }}</span>
+              </span>
+              <i class="pi pi-chevron-down hidden text-[0.65rem] text-muted md:block" />
+            </button>
+            <Menu ref="menuUsuarioRef" :model="opcionesUsuario" popup class="user-menu">
+              <template #start>
+                <div class="flex items-center gap-3 px-3 pb-2 pt-3">
+                  <Avatar :label="iniciales" shape="circle" class="user-avatar" />
+                  <div class="min-w-0">
+                    <p class="truncate text-sm font-semibold text-ink">{{ usuario?.nombres }} {{ usuario?.apellidos }}</p>
+                    <p class="truncate text-xs text-muted">{{ usuario?.email }}</p>
                   </div>
                 </div>
-              </div>
-              <div class="mt-2 text-center">
-                <Button
-                  label="Ver todas"
-                  text
-                  size="small"
-                  @click="irARecibidas"
-                />
-              </div>
-          </div>
-        </Popover>
-        <div class="hidden text-right sm:block">
-          <p class="text-sm font-medium leading-tight text-ink">
-            {{ usuario?.nombres }} {{ usuario?.apellidos }}
-          </p>
-          <p class="text-xs leading-tight text-muted">{{ rolLabel }}</p>
-        </div>
-        <div
-          class="flex h-9 w-9 items-center justify-center rounded-full bg-pacific text-sm font-semibold text-white"
-        >
-          {{ iniciales }}
+              </template>
+            </Menu>
+          </template>
+
+          <template v-else>
+            <Button label="Iniciar sesión" text severity="secondary" size="small" @click="router.push('/login')" />
+            <Button label="Crear cuenta" size="small" class="!hidden sm:!inline-flex" @click="router.push('/registro')" />
+          </template>
         </div>
       </div>
     </header>
-
-    <Drawer v-model:visible="visible" position="left" show-close-icon>
-      <template #header>
-        <div class="flex items-center gap-2 py-1">
-          <img src="/faviconcamello.png" alt="CamelloApp" class="h-9 w-9" />
-          <span class="text-xl font-semibold text-pacific">CamelloApp</span>
-        </div>
-      </template>
-
-      <div class="flex h-full flex-col">
-        <div class="mb-6 rounded-xl bg-pacific/5 p-4">
-          <p class="text-sm font-semibold text-ink">{{ usuario?.nombres }} {{ usuario?.apellidos }}</p>
-          <p class="mt-0.5 truncate text-xs text-muted">{{ usuario?.email }}</p>
-          <span
-            class="mt-3 inline-block rounded-full bg-pacific px-2.5 py-0.5 text-xs font-medium text-white"
-          >
-            {{ rolLabel }}
-          </span>
-        </div>
-
-        <nav class="flex flex-1 flex-col gap-1">
-          <button
-            v-for="item in menu"
-            :key="item.ruta"
-            type="button"
-            class="flex items-center gap-3 rounded-lg px-3 py-3 text-left text-sm font-medium text-ink transition-colors hover:bg-pacific/10 hover:text-pacific"
-            @click="navegar(item.ruta)"
-          >
-            <i :class="item.icon" class="w-5 text-pacific" />
-            {{ item.label }}
-          </button>
-        </nav>
-
-        <div class="mt-auto flex flex-col gap-2">
-          <AppInstallPrompt
-            :can-install="canInstall"
-            :is-i-o-s="isIOS"
-            :show-ios-hint="showIosHint"
-            @install="promptInstall"
-          />
-          <AppThemeToggle :is-dark="isDark" @toggle="toggle" />
-        </div>
-
-        <div class="pt-4">
-          <Button
-            label="Cerrar sesión"
-            icon="pi pi-sign-out"
-            severity="warn"
-            variant="outlined"
-            class="w-full"
-            @click="logout"
-          />
-        </div>
-      </div>
-    </Drawer>
 
     <Dialog
       v-model:visible="detalleNotificacionVisible"
@@ -276,27 +278,24 @@ function logout() {
     >
       <div v-if="notificacionSeleccionada" class="flex flex-col gap-4">
         <div class="flex items-start gap-3">
-          <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-amber/10 text-amber">
-            <i class="pi pi-bell text-lg" />
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-pacific/10 text-pacific dark:text-pacific-300">
+            <i class="pi pi-bell" />
           </div>
           <div class="min-w-0">
-            <h2 class="text-lg font-semibold text-ink">{{ notificacionSeleccionada.titulo }}</h2>
-            <p class="mt-1 text-xs text-muted">{{ notificacionSeleccionada.fecha.toLocaleString() }}</p>
+            <h2 class="text-base font-semibold text-ink">{{ notificacionSeleccionada.titulo }}</h2>
+            <p class="mt-0.5 text-xs text-muted">{{ notificacionSeleccionada.fecha.toLocaleString() }}</p>
           </div>
         </div>
-        <div class="rounded-xl border border-pacific/15 bg-pacific/5 p-4">
+        <div class="rounded-lg border border-[var(--p-content-border-color)] bg-[var(--color-cloud)] p-4">
           <p class="whitespace-pre-wrap break-words text-sm leading-6 text-ink">
             {{ notificacionSeleccionada.mensaje }}
           </p>
         </div>
-        <Button
-          v-if="notificacionSeleccionada.solicitudId"
-          label="Ver solicitud"
-          icon="pi pi-arrow-right"
-          class="self-end"
-          @click="detalleNotificacionVisible = false; void router.push(`/solicitudes/${notificacionSeleccionada?.solicitudId}`)"
-        />
       </div>
+      <template v-if="notificacionSeleccionada?.solicitudId" #footer>
+        <Button label="Cerrar" severity="secondary" @click="detalleNotificacionVisible = false" />
+        <Button label="Ver solicitud" icon="pi pi-arrow-right" icon-pos="right" @click="verSolicitudNotificacion" />
+      </template>
     </Dialog>
   </div>
 </template>
