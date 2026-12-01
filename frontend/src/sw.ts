@@ -46,8 +46,8 @@ self.addEventListener('push', (evento) => {
   const titulo = data?.titulo ?? 'CamelloApp'
   const opciones: NotificationOptions = {
     body: data?.cuerpo ?? '',
-    icon: '/faviconcamello.png',
-    badge: '/faviconcamello.png',
+    icon: '/faviconcamello-192.png',
+    badge: '/faviconcamello-192.png',
     data: { url: data?.url ?? null },
   }
   const peristencia = scopeDeServicio().registration.showNotification(titulo, opciones)

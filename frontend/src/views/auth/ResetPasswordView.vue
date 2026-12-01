@@ -70,7 +70,7 @@ onUnmounted(() => {
 
         <div v-else-if="estado === 'valido'" class="flex flex-col">
           <div class="flex flex-col items-center gap-3">
-            <img src="/faviconcamello.png" alt="CamelloApp" class="h-16 w-16 rounded-2xl" />
+            <img src="/logo-camello.webp" alt="CamelloApp" width="64" height="64" class="h-16 w-16 rounded-2xl" />
             <h2 class="text-xl font-semibold">Nueva contraseña</h2>
             <p class="text-sm text-muted">Elige una contraseña nueva para tu cuenta.</p>
           </div>
@@ -87,7 +87,7 @@ onUnmounted(() => {
         </div>
 
         <div v-else class="flex flex-col items-center gap-4 py-4 text-center">
-          <img src="/faviconcamello.png" alt="CamelloApp" class="h-20 w-20 rounded-2xl" />
+          <img src="/logo-camello.webp" alt="CamelloApp" width="80" height="80" class="h-20 w-20 rounded-2xl" />
           <div>
             <h2 class="text-xl font-semibold text-gray-800">
               {{ motivo === 'expirado' ? 'Enlace expirado' : 'Enlace no válido' }}

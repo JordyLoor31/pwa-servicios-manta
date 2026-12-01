@@ -17,12 +17,12 @@ const cargando = ref(true)
 const error = ref(false)
 
 const imagenes: Record<string, string> = {
-  electricidad: 'https://images.unsplash.com/photo-1621905252507-b35492cc74b4?auto=format&fit=crop&w=800&q=80',
-  plomeria: 'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=800&q=80',
-  limpieza: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=800&q=80',
-  pintura: 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=800&q=80',
-  refrigeracion: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=800&q=80',
-  computacion: 'https://images.unsplash.com/photo-1593642532400-2682810df593?auto=format&fit=crop&w=800&q=80',
+  electricidad: 'https://images.unsplash.com/photo-1621905252507-b35492cc74b4?auto=format&fit=crop',
+  plomeria: 'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop',
+  limpieza: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop',
+  pintura: 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop',
+  refrigeracion: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop',
+  computacion: 'https://images.unsplash.com/photo-1593642532400-2682810df593?auto=format&fit=crop',
 }
 
 const visibles = computed(() => categorias.value)
@@ -36,7 +36,7 @@ const responsiveOptions = [
 function imagenPara(categoria: CategoriaServicio) {
   const clave = categoria.nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   const coincidencia = Object.keys(imagenes).find((nombre) => clave.includes(nombre))
-  return coincidencia ? imagenes[coincidencia] : 'https://images.unsplash.com/photo-1581094794329-c8112a89af12?auto=format&fit=crop&w=800&q=80'
+  return coincidencia ? imagenes[coincidencia] : 'https://images.unsplash.com/photo-1581094794329-c8112a89af12?auto=format&fit=crop'
 }
 
 onMounted(async () => {
@@ -79,7 +79,7 @@ onMounted(async () => {
           <Card class="group h-full overflow-hidden transition-shadow hover:shadow-md">
             <template #header>
               <div class="relative h-36 overflow-hidden">
-                <img :src="imagenPara(categoria)" :alt="`Servicio de ${categoria.nombre}`" class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
+                <img :src="`${imagenPara(categoria)}&w=480&q=75`" :srcset="`${imagenPara(categoria)}&w=480&q=75 480w, ${imagenPara(categoria)}&w=800&q=75 800w`" sizes="(min-width: 1024px) 25vw, (min-width: 640px) 45vw, 85vw" :alt="`Servicio de ${categoria.nombre}`" decoding="async" class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
                 <div class="absolute inset-0 bg-gradient-to-t from-pacific-950/70 via-pacific-950/10 to-transparent" />
                 <div class="absolute bottom-3 left-3 flex h-9 w-9 items-center justify-center rounded-xl bg-white/90 text-pacific shadow"><i :class="categoria.icono || 'pi pi-wrench'" /></div>
               </div>

@@ -70,8 +70,8 @@ function notificarSistema(titulo: string, cuerpo: string) {
   if (Notification.permission !== 'granted') return
   const opciones: NotificationOptions = {
     body: cuerpo,
-    icon: '/faviconcamello.png',
-    badge: '/faviconcamello.png',
+    icon: '/faviconcamello-192.png',
+    badge: '/faviconcamello-192.png',
     tag: 'solicitud',
   }
   try {
