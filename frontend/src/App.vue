@@ -2,6 +2,7 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 import { RouterView } from 'vue-router'
 import Toast from 'primevue/toast'
+import AppInstallDialog from './components/layout/AppInstallDialog.vue'
 import { conectarNotificaciones, solicitarPermisoNotificaciones } from './composables/notificaciones/useNotificaciones'
 import { registrarSuscripcionPush } from './composables/notificaciones/usePush'
 
@@ -41,6 +42,8 @@ onUnmounted(() => {
   </div>
   <!-- Un único contenedor de notificaciones para toda la app, arriba al centro -->
   <Toast position="top-center" class="app-toast" :breakpoints="{ '640px': { width: 'calc(100vw - 2rem)' } }" />
+  <!-- Pasos para instalar la app (Android sin instalación nativa e iOS) -->
+  <AppInstallDialog />
   <main id="main-content">
     <RouterView />
   </main>

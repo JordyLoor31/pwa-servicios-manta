@@ -270,6 +270,8 @@ describe('SolicitudesCalificacionesService', () => {
       repository<CalificacionTecnico>(),
       repository<PerfilTecnico>(),
       repository<PostulacionSolicitud>({ findOne: asyncMock() }),
+      repository<Usuario>(),
+      {} as SolicitudesNotificacionesService,
     );
 
     await expect(service.calificar('solicitud-1', { calificacion: 5 }, cliente)).rejects.toThrow(
@@ -289,6 +291,8 @@ describe('SolicitudesCalificacionesService', () => {
       calificacionesRepository,
       repository<PerfilTecnico>(),
       repository<PostulacionSolicitud>({ findOne: asyncMock() }),
+      repository<Usuario>(),
+      {} as SolicitudesNotificacionesService,
     );
 
     await expect(service.calificar('solicitud-1', { calificacion: 5 }, cliente)).rejects.toThrow(

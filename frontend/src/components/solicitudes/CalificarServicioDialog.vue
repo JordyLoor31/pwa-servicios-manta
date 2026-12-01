@@ -79,7 +79,7 @@ async function enviar() {
     header="Calificar servicio"
     modal
     class="w-full max-w-md"
-    @hide="emit('close')"
+    @update:visible="(abierto: boolean) => { if (!abierto) emit('close') }"
   >
     <div v-if="solicitud" class="flex flex-col gap-4">
       <p class="text-sm text-muted">

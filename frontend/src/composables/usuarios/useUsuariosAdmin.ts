@@ -15,12 +15,14 @@ export function useUsuariosAdmin() {
   const detalleVisible = ref(false)
   const confirmarEstadoVisible = ref(false)
   const busqueda = ref('')
+  /** Filtro por tipo de usuario; `null` muestra todos. */
+  const rol = ref<UsuarioLista['rol'] | null>(null)
   let temporizadorBusqueda: ReturnType<typeof setTimeout> | undefined
 
   async function cargar() {
     cargando.value = true
     try {
-      const respuesta = await usuariosApi.listar(page.value, limit.value, busqueda.value.trim())
+      const respuesta = await usuariosApi.listar(page.value, limit.value, busqueda.value.trim(), rol.value ?? undefined)
       usuarios.value = respuesta.data
       total.value = respuesta.total
     } catch (error) {
@@ -108,6 +110,7 @@ export function useUsuariosAdmin() {
     detalleVisible,
     confirmarEstadoVisible,
     busqueda,
+    rol,
     cargar,
     onPage,
     onCambioBusqueda,

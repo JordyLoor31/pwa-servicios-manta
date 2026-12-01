@@ -4,7 +4,7 @@ import Dialog from 'primevue/dialog'
 import InputOtp from 'primevue/inputotp'
 import Button from 'primevue/button'
 import { useToast } from 'primevue/usetoast'
-import { useSolicitudes } from '../../composables/solicitudes/useSolicitudes'
+import { solicitudesApi } from '../../services/solicitudes'
 
 interface Props {
   visible: boolean
@@ -20,7 +20,7 @@ const props = defineProps<Props>()
 const emit = defineEmits<Emits>()
 
 const toast = useToast()
-const { iniciarCompletacion, confirmarCompletacion, cargando } = useSolicitudes()
+const cargando = ref(false)
 
 const codigo = ref('')
 const expiracion = ref<string | null>(null)
@@ -38,8 +38,9 @@ async function onAbrir() {
 }
 
 async function onIniciarCompletacion() {
+  cargando.value = true
   try {
-    const res = await iniciarCompletacion(props.solicitudId)
+    const res = await solicitudesApi.iniciarCompletacion(props.solicitudId)
     expiracion.value = res.expiracion
     paso.value = 'codigo-enviado'
     iniciarTemporizador(new Date(res.expiracion))
@@ -47,6 +48,8 @@ async function onIniciarCompletacion() {
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Error al iniciar completación'
     toast.add({ severity: 'error', summary: 'Error', detail: message, life: 5000 })
+  } finally {
+    cargando.value = false
   }
 }
 
@@ -82,9 +85,10 @@ function validarCodigo(): boolean {
 
 async function onConfirmar() {
   if (!validarCodigo()) return
+  cargando.value = true
   try {
     paso.value = 'verificando'
-    await confirmarCompletacion(props.solicitudId, codigo.value)
+    await solicitudesApi.confirmarCompletacion(props.solicitudId, codigo.value)
     toast.add({ severity: 'success', summary: 'Confirmado', detail: 'El servicio se ha completado correctamente.', life: 5000 })
     if (timer.value) clearInterval(timer.value)
     emit('confirmado')
@@ -93,6 +97,8 @@ async function onConfirmar() {
     paso.value = 'codigo-enviado'
     const message = error instanceof Error ? error.message : 'Error al confirmar'
     toast.add({ severity: 'error', summary: 'Error', detail: message, life: 5000 })
+  } finally {
+    cargando.value = false
   }
 }
 
@@ -106,7 +112,7 @@ watch(() => props.visible, (val) => {
 
 <template>
   <Teleport to="body">
-    <Dialog :visible="visible" @hide="emit('close')" header="Confirmar completación" :modal="true" :style="{ width: '24rem' }">
+    <Dialog :visible="visible" @update:visible="(abierto: boolean) => { if (!abierto) emit('close') }" header="Confirmar completación" :modal="true" :style="{ width: '24rem' }">
       <div class="flex flex-col gap-4">
         <div v-if="paso === 'esperando'" class="text-center">
           <p class="text-muted mb-4">Al presionar "Finalizar trabajo", se generará un código de 4 dígitos que se enviará al cliente.</p>

@@ -7,6 +7,8 @@ import router from './router'
 import { MantaPreset } from './theme/preset'
 import './style.css'
 import App from './App.vue'
+// Se importa temprano para no perder el evento `beforeinstallprompt` del navegador.
+import './composables/usePWAInstall'
 
 if (localStorage.getItem('theme') === 'dark') {
   document.documentElement.classList.add('dark')

@@ -11,6 +11,9 @@ interface BreadcrumbItem {
   ruta?: string
 }
 
+/** Segmentos intermedios que agrupan rutas pero no tienen página propia. */
+const RUTAS_SIN_PAGINA = new Set(['/admin'])
+
 function etiqueta(ruta: string) {
   const mapa: Record<string, string> = {
     '/': 'Inicio',
@@ -23,7 +26,7 @@ function etiqueta(ruta: string) {
     '/direcciones': 'Mis direcciones',
     '/categorias': 'Categorías',
     '/usuarios': 'Usuarios',
-    '/tecnicos': 'Técnicos',
+    '/admin': 'Administración',
     '/admin/inasistencias': 'Reportes de inasistencia',
   }
   return mapa[ruta] ?? ruta
@@ -37,7 +40,7 @@ const items = computed<BreadcrumbItem[]>(() => {
     ruta += `/${segmento}`
     const esUltimo = indice === segmentos.length - 1
     const label = esUltimo && route.meta.etiqueta ? route.meta.etiqueta : etiqueta(ruta)
-    lista.push({ label, ruta })
+    lista.push({ label, ruta: RUTAS_SIN_PAGINA.has(ruta) ? undefined : ruta })
   }
   if (segmentos.length === 0) {
     return []
@@ -54,12 +57,14 @@ const tituloActual = computed(() => items.value[items.value.length - 1]?.label ?
     <Breadcrumb :model="items" :home="home" class="hidden min-w-0 flex-1 sm:flex">
       <template #item="{ item, icon }">
         <RouterLink
-          :to="item.ruta ?? '/'"
+          v-if="item.ruta"
+          :to="item.ruta"
           class="p-breadcrumb-item-link flex items-center gap-1 cursor-pointer"
         >
           <i :class="icon ?? item.icon" v-if="icon || item.icon" />
           <span v-if="item.label">{{ item.label }}</span>
         </RouterLink>
+        <span v-else class="p-breadcrumb-item-link flex items-center gap-1">{{ item.label }}</span>
       </template>
     </Breadcrumb>
     <span class="min-w-0 flex-1 truncate text-sm text-muted sm:hidden">

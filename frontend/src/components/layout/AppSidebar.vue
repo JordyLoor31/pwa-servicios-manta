@@ -6,7 +6,6 @@ import Button from 'primevue/button'
 import AppInstallPrompt from './AppInstallPrompt.vue'
 import { useAuthz } from '../../composables/auth/useAuthz'
 import { usarNotificaciones } from '../../composables/notificaciones/useNotificaciones'
-import { usePWAInstall } from '../../composables/usePWAInstall'
 
 const props = withDefaults(
   defineProps<{
@@ -37,7 +36,6 @@ interface GrupoMenu {
 const route = useRoute()
 const { hasAnyRole } = useAuthz()
 const { solicitudesNuevas } = usarNotificaciones()
-const { canInstall, isIOS, showIosHint, promptInstall } = usePWAInstall()
 
 const gruposAbiertos = reactive<Record<string, boolean>>({})
 
@@ -77,7 +75,6 @@ const grupos = computed<GrupoMenu[]>(() => {
       items: [
         { label: 'Categorías', icon: 'pi pi-tags', ruta: '/categorias' },
         { label: 'Usuarios', icon: 'pi pi-users', ruta: '/usuarios' },
-        { label: 'Técnicos', icon: 'pi pi-wrench', ruta: '/tecnicos' },
         { label: 'Inasistencias', icon: 'pi pi-exclamation-triangle', ruta: '/admin/inasistencias' },
       ],
     })
@@ -192,14 +189,7 @@ function alternarGrupo(id: string) {
     </nav>
 
     <div class="shrink-0 border-t border-[var(--p-content-border-color)] p-3">
-      <AppInstallPrompt
-        v-if="!compacto"
-        :can-install="canInstall"
-        :is-i-o-s="isIOS"
-        :show-ios-hint="showIosHint"
-        class="mb-3"
-        @install="promptInstall"
-      />
+      <AppInstallPrompt v-if="!compacto" class="mb-3" />
       <Button
         v-if="!movil"
         v-tooltip.right="compacto ? 'Expandir menú' : undefined"

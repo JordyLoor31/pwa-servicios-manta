@@ -19,7 +19,8 @@ const router = createRouter({
     { path: '/perfil', name: 'perfil', component: () => import('../views/perfil/PerfilTecnicoView.vue'), meta: { roles: ['tecnico'] } },
     { path: '/categorias', name: 'categorias', component: () => import('../views/admin/CategoriasView.vue'), meta: { roles: ['admin'] } },
     { path: '/usuarios', name: 'usuarios', component: () => import('../views/admin/UsuariosView.vue'), meta: { roles: ['admin'] } },
-    { path: '/tecnicos', name: 'tecnicos', component: () => import('../views/admin/TecnicosView.vue'), meta: { roles: ['admin'] } },
+    // La gestión de técnicos vive ahora en Gestión de usuarios (filtro "Técnicos").
+    { path: '/tecnicos', name: 'tecnicos', redirect: { name: 'usuarios', query: { tipo: 'tecnico' } } },
     {
       path: '/admin/inasistencias',
       name: 'admin-inasistencias',
