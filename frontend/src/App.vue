@@ -4,13 +4,14 @@ import { RouterView } from 'vue-router'
 import Toast from 'primevue/toast'
 import AppInstallDialog from './components/layout/AppInstallDialog.vue'
 import { conectarNotificaciones, solicitarPermisoNotificaciones } from './composables/notificaciones/useNotificaciones'
-import { registrarSuscripcionPush } from './composables/notificaciones/usePush'
 
 async function iniciar() {
   const token = localStorage.getItem('access_token')
   if (!token) return
   conectarNotificaciones(token)
   await solicitarPermisoNotificaciones()
+  // El registro de push no es necesario para pintar la pantalla: se carga aparte.
+  const { registrarSuscripcionPush } = await import('./composables/notificaciones/usePush')
   void registrarSuscripcionPush()
 }
 
