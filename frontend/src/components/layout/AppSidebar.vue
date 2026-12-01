@@ -123,7 +123,7 @@ function alternarGrupo(id: string) {
       :class="compacto ? 'justify-center px-0' : ''"
     >
       <RouterLink to="/" class="flex min-w-0 items-center gap-2.5" @click="emit('navegar')">
-        <img src="/faviconcamello.png" alt="" class="h-8 w-8 shrink-0 rounded-lg" />
+        <img src="/logo-camello.webp" alt="" width="32" height="32" class="h-8 w-8 shrink-0 rounded-lg" />
         <span v-if="!compacto" class="truncate text-[1.05rem] font-bold tracking-tight text-ink">
           CamelloApp
         </span>

@@ -26,7 +26,7 @@ function goToLogin() {
     <Card class="auth-card w-full max-w-sm">
       <template #header>
         <div class="auth-brand">
-          <img src="/faviconcamello.png" alt="CamelloApp" class="auth-logo" />
+          <img src="/logo-camello.webp" alt="CamelloApp" width="52" height="52" class="auth-logo" />
           <span class="auth-brand-name">CamelloApp</span>
         </div>
       </template>

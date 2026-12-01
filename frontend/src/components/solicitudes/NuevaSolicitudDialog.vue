@@ -55,9 +55,14 @@ const {
   eliminarCategoriaPersonalizada,
 } = useNuevaSolicitud()
 
-watch(() => props.visible, (abierto) => {
-  if (abierto) iniciar()
-})
+// immediate: el diálogo puede montarse ya abierto cuando se carga de forma diferida.
+watch(
+  () => props.visible,
+  (abierto) => {
+    if (abierto) iniciar()
+  },
+  { immediate: true },
+)
 
 async function submit() {
   const creada = await crearSolicitud()

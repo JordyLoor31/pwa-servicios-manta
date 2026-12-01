@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { io, type Socket } from 'socket.io-client'
+import type { Socket } from 'socket.io-client'
 
 const API_URL = (
   (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/+$/, '') ?? window.location.origin
@@ -9,6 +9,8 @@ const conectado = ref(false)
 const solicitudesNuevas = ref(0)
 const notificaciones = ref<Notificacion[]>([])
 let socket: Socket | null = null
+// Cada conexión/desconexión invalida las conexiones anteriores que aún esperaban cargar Socket.IO.
+let generacion = 0
 let almacenamientoKey: string | null = null
 
 interface EventoSolicitud {
@@ -70,8 +72,8 @@ function notificarSistema(titulo: string, cuerpo: string) {
   if (Notification.permission !== 'granted') return
   const opciones: NotificationOptions = {
     body: cuerpo,
-    icon: '/faviconcamello.png',
-    badge: '/faviconcamello.png',
+    icon: '/faviconcamello-192.png',
+    badge: '/faviconcamello-192.png',
     tag: 'solicitud',
   }
   try {
@@ -100,6 +102,15 @@ export function conectarNotificaciones(token: string) {
     socket.disconnect()
     socket = null
   }
+  const actual = ++generacion
+  // Socket.IO solo se descarga cuando hay sesión: los visitantes no lo necesitan.
+  void import('socket.io-client').then(({ io }) => {
+    if (actual !== generacion) return
+    abrirSocket(io, token)
+  })
+}
+
+function abrirSocket(io: typeof import('socket.io-client').io, token: string) {
   socket = io(`${API_URL}/notificaciones`, {
     auth: { token },
     transports: ['websocket'],
@@ -153,6 +164,7 @@ export function conectarNotificaciones(token: string) {
 }
 
 export function desconectarNotificaciones() {
+  generacion += 1
   socket?.disconnect()
   socket = null
   conectado.value = false

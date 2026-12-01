@@ -19,9 +19,12 @@ export default defineConfig(({ mode }) => {
       filename: 'sw.ts',
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,ttf,woff,eot,webmanifest}'],
+        // Formatos de PrimeIcons para navegadores antiguos y el logo original a 1254 px:
+        // ningún navegador actual los descarga, así que no se guardan en la caché offline.
+        globIgnores: ['**/primeicons-*.{eot,svg,ttf,woff}', 'faviconcamello.png'],
         maximumFileSizeToCacheInBytes: 5_000_000,
       },
-      includeAssets: ['favicon.ico', 'faviconcamello.png', 'apple-touch-icon.png', 'masked-icon.svg', 'camello-*.png'],
+      includeAssets: ['favicon.ico', 'faviconcamello-192.png', 'logo-camello.webp', 'apple-touch-icon.png', 'masked-icon.svg', 'camello-*.png'],
       manifest: {
         name: 'CamelloApp',
         short_name: 'CamelloApp',

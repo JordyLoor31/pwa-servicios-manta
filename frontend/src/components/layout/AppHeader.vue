@@ -132,7 +132,7 @@ function logout() {
           :class="{ 'lg:hidden': autenticado }"
           aria-label="CamelloApp, ir al inicio"
         >
-          <img src="/faviconcamello.png" alt="" class="h-8 w-8 rounded-lg" />
+          <img src="/logo-camello.webp" alt="" width="32" height="32" class="h-8 w-8 rounded-lg" />
           <span class="hidden text-[1.05rem] font-bold tracking-tight text-ink sm:inline">CamelloApp</span>
         </RouterLink>
 

@@ -1,16 +1,25 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterView } from 'vue-router'
 import Toast from 'primevue/toast'
-import AppInstallDialog from './components/layout/AppInstallDialog.vue'
+import { usePWAInstall } from './composables/usePWAInstall'
 import { conectarNotificaciones, solicitarPermisoNotificaciones } from './composables/notificaciones/useNotificaciones'
-import { registrarSuscripcionPush } from './composables/notificaciones/usePush'
+
+// Los pasos de instalación solo se descargan cuando alguien los abre.
+const AppInstallDialog = defineAsyncComponent(() => import('./components/layout/AppInstallDialog.vue'))
+const { instruccionesVisible } = usePWAInstall()
+const instalacionMontada = ref(false)
+watch(instruccionesVisible, (visible) => {
+  if (visible) instalacionMontada.value = true
+})
 
 async function iniciar() {
   const token = localStorage.getItem('access_token')
   if (!token) return
   conectarNotificaciones(token)
   await solicitarPermisoNotificaciones()
+  // El registro de push no es necesario para pintar la pantalla: se carga aparte.
+  const { registrarSuscripcionPush } = await import('./composables/notificaciones/usePush')
   void registrarSuscripcionPush()
 }
 
@@ -43,7 +52,7 @@ onUnmounted(() => {
   <!-- Un único contenedor de notificaciones para toda la app, arriba al centro -->
   <Toast position="top-center" class="app-toast" :breakpoints="{ '640px': { width: 'calc(100vw - 2rem)' } }" />
   <!-- Pasos para instalar la app (Android sin instalación nativa e iOS) -->
-  <AppInstallDialog />
+  <AppInstallDialog v-if="instalacionMontada" />
   <main id="main-content">
     <RouterView />
   </main>

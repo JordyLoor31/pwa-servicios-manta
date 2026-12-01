@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { defineAsyncComponent, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Skeleton from 'primevue/skeleton'
@@ -9,7 +9,6 @@ import AppLayout from '../../components/layout/AppLayout.vue'
 import AppPageHeader from '../../components/layout/AppPageHeader.vue'
 import ConfiguracionPendienteDialog from '../../components/onboarding/ConfiguracionPendienteDialog.vue'
 import { useRequiereConfiguracion } from '../../composables/auth/useOnboarding'
-import NuevaSolicitudDialog from '../../components/solicitudes/NuevaSolicitudDialog.vue'
 import CalificarServicioDialog from '../../components/solicitudes/CalificarServicioDialog.vue'
 import { useSolicitudes } from '../../composables/solicitudes/useSolicitudes'
 import type { EstadoSolicitud, Solicitud } from '../../types/solicitudes'
@@ -35,8 +34,17 @@ const {
 const { estado: estadoConfiguracion, dialogoVisible: configuracionPendienteVisible, verificar } =
   useRequiereConfiguracion()
 
+// El formulario de solicitud (calendario, autocompletado) solo se descarga al abrirlo.
+const NuevaSolicitudDialog = defineAsyncComponent(
+  () => import('../../components/solicitudes/NuevaSolicitudDialog.vue'),
+)
+const formularioMontado = ref(false)
+
 async function nuevaSolicitud() {
-  if (await verificar()) abrirFormulario()
+  if (await verificar()) {
+    formularioMontado.value = true
+    abrirFormulario()
+  }
 }
 
 const calificarVisible = ref(false)
@@ -195,7 +203,7 @@ useSolicitudEvents({ actualizada: () => void cargar() })
         </div>
       </div>
 
-      <NuevaSolicitudDialog v-model:visible="formAbierto" @creada="onCreada" />
+      <NuevaSolicitudDialog v-if="formularioMontado" v-model:visible="formAbierto" @creada="onCreada" />
       <ConfiguracionPendienteDialog
         v-model:visible="configuracionPendienteVisible"
         :estado="estadoConfiguracion"
