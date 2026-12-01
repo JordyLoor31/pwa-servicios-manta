@@ -60,15 +60,14 @@ const emit = defineEmits<{
         </div>
       </div>
       <div class="hidden justify-center lg:flex">
-        <!-- lazy: en móvil el contenedor está oculto y así no se descarga.
-             `loading` va antes de `src`: Vue asigna los atributos en este orden. -->
+        <!-- lazy: en móvil el contenedor está oculto y así no se descarga -->
         <img
-          loading="lazy"
-          decoding="async"
           src="../../assets/camelloapp.webp"
           alt="CamelloApp conecta clientes y técnicos en Manta"
           width="256"
           height="256"
+          loading="lazy"
+          decoding="async"
           class="h-64 w-64 object-contain drop-shadow-xl"
         />
       </div>
