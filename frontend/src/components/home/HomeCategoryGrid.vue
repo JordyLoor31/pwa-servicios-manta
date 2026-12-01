@@ -79,7 +79,7 @@ onMounted(async () => {
           <Card class="group h-full overflow-hidden transition-shadow hover:shadow-md">
             <template #header>
               <div class="relative h-36 overflow-hidden">
-                <img :src="`${imagenPara(categoria)}&w=480&q=75`" :srcset="`${imagenPara(categoria)}&w=480&q=75 480w, ${imagenPara(categoria)}&w=800&q=75 800w`" sizes="(min-width: 1024px) 25vw, (min-width: 640px) 45vw, 85vw" :alt="`Servicio de ${categoria.nombre}`" decoding="async" class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
+                <img loading="lazy" decoding="async" sizes="(min-width: 1024px) 25vw, (min-width: 640px) 45vw, 85vw" :srcset="`${imagenPara(categoria)}&w=480&q=75 480w, ${imagenPara(categoria)}&w=800&q=75 800w`" :src="`${imagenPara(categoria)}&w=480&q=75`" :alt="`Servicio de ${categoria.nombre}`" class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                 <div class="absolute inset-0 bg-gradient-to-t from-pacific-950/70 via-pacific-950/10 to-transparent" />
                 <div class="absolute bottom-3 left-3 flex h-9 w-9 items-center justify-center rounded-xl bg-white/90 text-pacific shadow"><i :class="categoria.icono || 'pi pi-wrench'" /></div>
               </div>
