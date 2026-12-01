@@ -326,7 +326,7 @@ export class SolicitudesService {
       vista,
       'El técnico registró su llegada',
       'El técnico indicó que ya llegó. La hora propuesta es una referencia, no una hora real garantizada.',
-      '/solicitudes',
+      `/solicitudes/${id}`,
     );
     return vista;
   }
@@ -392,7 +392,7 @@ export class SolicitudesService {
         vista,
         'Reporte de posible inasistencia',
         'El cliente reportó que no llegaste. El reporte quedará pendiente de revisión administrativa; todavía no afecta tu contador público.',
-        '/solicitudes/recibidas',
+        `/solicitudes/${id}`,
       );
     }
     const administradores = await this.usuariosRepository.find({
@@ -440,26 +440,33 @@ export class SolicitudesService {
     }
     const vista = await this.detalle(id, user);
     const confirmada = dto.decision === 'confirmada';
-    const titulo = confirmada
-      ? 'Inasistencia confirmada'
-      : 'Reporte de inasistencia descartado';
-    const mensaje = confirmada
-      ? 'La revisión administrativa confirmó que el técnico no llegó. El contador público del técnico se actualizó.'
-      : 'La revisión administrativa no confirmó la inasistencia. El reporte no afecta el contador público del técnico.';
-    const destinatarios = [solicitud.cliente_id, solicitud.tecnico_id].filter(
-      (destinatario): destinatario is string => Boolean(destinatario),
-    );
-    await Promise.all(
-      destinatarios.map((destinatario) =>
-        this.notificacionesService.actualizada(
-          destinatario,
-          vista,
-          titulo,
-          mensaje,
-          '/solicitudes',
-        ),
+    const nota = dto.nota?.trim() ? ` Nota de administración: ${dto.nota.trim()}` : '';
+    const urlDetalle = `/solicitudes/${id}`;
+    const avisos: Promise<void>[] = [
+      this.notificacionesService.actualizada(
+        solicitud.cliente_id,
+        vista,
+        confirmada ? 'Tu reporte fue confirmado' : 'Tu reporte fue revisado',
+        (confirmada
+          ? 'Revisamos tu reporte y confirmamos que el técnico no llegó. La inasistencia ya se refleja en su perfil público.'
+          : 'Revisamos tu reporte y no pudimos confirmar la inasistencia, por lo que el perfil del técnico no cambia.') + nota,
+        urlDetalle,
       ),
-    );
+    ];
+    if (solicitud.tecnico_id) {
+      avisos.push(
+        this.notificacionesService.actualizada(
+          solicitud.tecnico_id,
+          vista,
+          confirmada ? 'Inasistencia confirmada' : 'Reporte de inasistencia descartado',
+          (confirmada
+            ? 'Administración confirmó que no llegaste al servicio. La inasistencia ahora aparece en tu perfil público.'
+            : 'Administración descartó el reporte de inasistencia. Tu perfil público no se ve afectado.') + nota,
+          urlDetalle,
+        ),
+      );
+    }
+    await Promise.all(avisos);
     return vista;
   }
 
@@ -626,9 +633,9 @@ export class SolicitudesService {
     await this.notificacionesService.actualizada(
       solicitud.cliente_id,
       vista,
-      'Servicio confirmado',
-      'El técnico confirmó la completación del servicio con el código recibido.',
-      '/solicitudes',
+      'Servicio completado',
+      'El técnico confirmó la finalización del servicio con tu código. Califica su trabajo para ayudar a otros clientes.',
+      `/solicitudes/${id}`,
     );
     return vista;
   }

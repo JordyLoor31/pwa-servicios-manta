@@ -21,7 +21,7 @@ export default defineConfig(({ mode }) => {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,ttf,woff,eot,webmanifest}'],
         maximumFileSizeToCacheInBytes: 5_000_000,
       },
-      includeAssets: ['favicon.ico', 'faviconcamello.png', 'apple-touch-icon.png', 'masked-icon.svg'],
+      includeAssets: ['favicon.ico', 'faviconcamello.png', 'apple-touch-icon.png', 'masked-icon.svg', 'camello-*.png'],
       manifest: {
         name: 'CamelloApp',
         short_name: 'CamelloApp',
@@ -34,19 +34,11 @@ export default defineConfig(({ mode }) => {
         start_url: '/',
         scope: '/',
         id: '/',
+        // Chrome (Android) exige íconos de 192 y 512 px con su tamaño real para ofrecer la instalación.
         icons: [
-          {
-            src: 'faviconcamello.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'any maskable'
-          },
-          {
-            src: 'faviconcamello.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'any maskable'
-          }
+          { src: 'camello-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'camello-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'camello-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ]
       }
     })

@@ -1,18 +1,13 @@
 <script setup lang="ts">
-import { ref } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
 import { usePWAInstall } from '../../composables/usePWAInstall'
 
-const { canInstall, promptInstall } = usePWAInstall()
-const visible = ref(false)
+const { instalado, plataforma, tienePromptNativo, promptInstall, mostrarInstrucciones } = usePWAInstall()
 
-async function instalar() {
-  if (canInstall) {
-    await promptInstall()
-    return
-  }
-  visible.value = true
+function instalarAndroid() {
+  // En Android con Chrome se usa la instalación nativa; si no está disponible, se muestran los pasos.
+  if (plataforma !== 'ios' && tienePromptNativo.value) void promptInstall()
+  else mostrarInstrucciones('android')
 }
 </script>
 
@@ -23,16 +18,12 @@ async function instalar() {
       <h2 class="text-xl font-bold tracking-tight text-ink sm:text-2xl">CamelloApp, siempre a tu alcance</h2>
       <p class="mt-2 max-w-xl text-sm leading-6 text-muted">Instala la aplicación en Android o iOS para solicitar servicios y recibir actualizaciones en tiempo real.</p>
     </div>
-    <div class="flex flex-wrap gap-3">
-      <Button label="Android" icon="pi pi-android" @click="instalar" />
-      <Button label="iPhone / iPad" icon="pi pi-apple" outlined severity="secondary" @click="visible = true" />
+    <p v-if="instalado" class="flex items-center gap-2 text-sm font-medium text-emerald-700 dark:text-emerald-400">
+      <i class="pi pi-check-circle" /> Ya tienes la app instalada
+    </p>
+    <div v-else class="flex flex-wrap gap-3">
+      <Button label="Android" icon="pi pi-android" @click="instalarAndroid" />
+      <Button label="iPhone / iPad" icon="pi pi-apple" outlined severity="secondary" @click="mostrarInstrucciones('ios')" />
     </div>
-    <Dialog v-model:visible="visible" modal header="Instalar CamelloApp" :style="{ width: 'min(28rem, calc(100vw - 2rem))' }">
-      <div class="space-y-3 text-sm leading-6 text-muted">
-        <p><strong class="text-ink">Android:</strong> usa el botón de instalación del navegador o selecciona “Añadir a pantalla de inicio”.</p>
-        <p><strong class="text-ink">iPhone y iPad:</strong> toca Compartir en Safari y elige “Añadir a pantalla de inicio”.</p>
-        <Button v-if="canInstall" label="Instalar ahora" icon="pi pi-download" class="mt-2 w-full" @click="instalar" />
-      </div>
-    </Dialog>
   </section>
 </template>

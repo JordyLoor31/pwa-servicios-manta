@@ -63,14 +63,17 @@ export class UsuariosService {
     return this.sanitize(usuario);
   }
 
-  async findAll(page: number, limit: number, busqueda?: string) {
+  async findAll(page: number, limit: number, busqueda?: string, rol?: RolUsuario) {
+    const filtroRol = rol ? { rol } : {};
     const where = busqueda
       ? [
-          { nombres: ILike(`%${busqueda}%`) },
-          { apellidos: ILike(`%${busqueda}%`) },
-          { email: ILike(`%${busqueda}%`) },
+          { nombres: ILike(`%${busqueda}%`), ...filtroRol },
+          { apellidos: ILike(`%${busqueda}%`), ...filtroRol },
+          { email: ILike(`%${busqueda}%`), ...filtroRol },
         ]
-      : undefined;
+      : rol
+        ? filtroRol
+        : undefined;
     const [data, total] = await this.usuariosRepository.findAndCount({
       where,
       skip: (page - 1) * limit,

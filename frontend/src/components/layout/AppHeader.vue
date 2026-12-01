@@ -5,6 +5,7 @@ import Avatar from 'primevue/avatar'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import Menu from 'primevue/menu'
+import { usePWAInstall } from '../../composables/usePWAInstall'
 import OverlayBadge from 'primevue/overlaybadge'
 import Popover from 'primevue/popover'
 import AppBreadcrumb from './AppBreadcrumb.vue'
@@ -18,6 +19,7 @@ const router = useRouter()
 const saliendo = ref(false)
 const { isDark, toggle } = useTheme()
 const { abrirMenuMovil } = useSidebar()
+const { canInstall, promptInstall } = usePWAInstall()
 const { usuario, hasAnyRole } = useAuthz()
 const { solicitudesNuevas, notificaciones, marcarComoLeida, marcarTodasComoLeidas } = usarNotificaciones()
 
@@ -56,6 +58,7 @@ const rolLabel = computed(() => {
 const opcionesUsuario = computed(() => [
   { label: 'Mi cuenta', icon: 'pi pi-user', command: () => navegar('/cuenta') },
   { label: 'Mis direcciones', icon: 'pi pi-map-marker', command: () => navegar('/direcciones') },
+  ...(canInstall.value ? [{ label: 'Instalar la app', icon: 'pi pi-download', command: promptInstall }] : []),
   { separator: true },
   {
     label: isDark.value ? 'Modo claro' : 'Modo oscuro',

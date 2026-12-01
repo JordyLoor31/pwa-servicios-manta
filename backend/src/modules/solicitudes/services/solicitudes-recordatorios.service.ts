@@ -67,12 +67,17 @@ export class SolicitudesRecordatoriosService {
       ) {
         continue;
       }
-      await this.enviarRecordatorio(
-        solicitud,
-        'fecha_recordatorio_llegada',
-        'Servicio próximo',
-        'Se acerca la hora propuesta de llegada. Es una referencia; el horario real puede variar.',
-      );
+      const hora = this.horaTexto(solicitud);
+      await this.enviarRecordatorio(solicitud, 'fecha_recordatorio_llegada', {
+        cliente: {
+          titulo: 'Tu servicio está próximo',
+          mensaje: `El técnico tiene previsto llegar cerca de las ${hora}. Es una hora de referencia; la llegada real puede variar.`,
+        },
+        tecnico: {
+          titulo: 'Tienes un servicio próximo',
+          mensaje: `Tu servicio está programado cerca de las ${hora}. Cuando llegues al lugar, registra tu llegada en la solicitud.`,
+        },
+      });
     }
 
     for (const solicitud of sinLlegada) {
@@ -83,20 +88,25 @@ export class SolicitudesRecordatoriosService {
       ) {
         continue;
       }
-      await this.enviarRecordatorio(
-        solicitud,
-        'fecha_recordatorio_no_llegada',
-        '¿El técnico llegó?',
-        'Ya pasó la tolerancia de 30 minutos desde la hora propuesta. Si el técnico no llegó, puedes reportarlo; el reporte será revisado y no afectará su contador hasta confirmarse.',
-      );
+      await this.enviarRecordatorio(solicitud, 'fecha_recordatorio_no_llegada', {
+        cliente: {
+          titulo: '¿El técnico llegó?',
+          mensaje:
+            'Ya pasó la tolerancia de 30 minutos desde la hora propuesta. Si el técnico no llegó, puedes reportarlo; el reporte será revisado y no afectará su contador hasta confirmarse.',
+        },
+        tecnico: {
+          titulo: 'Registra tu llegada',
+          mensaje:
+            'Pasaron 30 minutos de la hora propuesta y aún no registras tu llegada. Si ya estás en el lugar, regístrala ahora: el cliente puede reportar una posible inasistencia.',
+        },
+      });
     }
   }
 
   private async enviarRecordatorio(
     solicitud: Pick<Solicitud, 'id' | 'cliente_id' | 'tecnico_id'>,
     campo: 'fecha_recordatorio_llegada' | 'fecha_recordatorio_no_llegada',
-    titulo: string,
-    mensaje: string,
+    mensajes: Record<'cliente' | 'tecnico', { titulo: string; mensaje: string }>,
   ) {
     const resultado = await this.solicitudesRepository.update(
       {
@@ -111,16 +121,18 @@ export class SolicitudesRecordatoriosService {
     if (!resultado.affected) return;
 
     const vista = { id: solicitud.id, estado: EstadoSolicitud.ACEPTADA };
-    const destinatarios = [solicitud.cliente_id, solicitud.tecnico_id].filter(
-      (id): id is string => Boolean(id),
-    );
+    // Cada rol recibe su propio aviso: el cliente espera al técnico y el técnico debe registrar su llegada.
+    const destinatarios = [
+      { id: solicitud.cliente_id, ...mensajes.cliente },
+      ...(solicitud.tecnico_id ? [{ id: solicitud.tecnico_id, ...mensajes.tecnico }] : []),
+    ];
     for (const destinatario of destinatarios) {
       try {
         await this.notificacionesService.actualizada(
-          destinatario,
+          destinatario.id,
           vista,
-          titulo,
-          mensaje,
+          destinatario.titulo,
+          destinatario.mensaje,
           `/solicitudes/${solicitud.id}`,
         );
       } catch (error) {
@@ -130,6 +142,10 @@ export class SolicitudesRecordatoriosService {
         );
       }
     }
+  }
+
+  private horaTexto(solicitud: Pick<Solicitud, 'hora_propuesta'>): string {
+    return String(solicitud.hora_propuesta ?? '').slice(0, 5);
   }
 
   private fechaHoraPropuesta(

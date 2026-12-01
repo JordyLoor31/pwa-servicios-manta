@@ -3,6 +3,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -13,9 +14,13 @@ import { PerfilTecnico } from '../../perfiles-tecnico/entities/perfil-tecnico.en
 import { CalificarSolicitudDto } from '../dtos/calificar-solicitud.dto';
 import { EstadoPostulacion, PostulacionSolicitud } from '../entities/postulacion-solicitud.entity';
 import type { AuthenticatedUser } from '../../auth/decorators/current-user.decorator';
+import { Usuario } from '../../usuarios/entities/usuario.entity';
+import { SolicitudesNotificacionesService } from './solicitudes-notificaciones.service';
 
 @Injectable()
 export class SolicitudesCalificacionesService {
+  private readonly logger = new Logger(SolicitudesCalificacionesService.name);
+
   constructor(
     @InjectRepository(Solicitud)
     private readonly solicitudesRepository: Repository<Solicitud>,
@@ -25,6 +30,9 @@ export class SolicitudesCalificacionesService {
     private readonly perfilesRepository: Repository<PerfilTecnico>,
     @InjectRepository(PostulacionSolicitud)
     private readonly postulacionesRepository: Repository<PostulacionSolicitud>,
+    @InjectRepository(Usuario)
+    private readonly usuariosRepository: Repository<Usuario>,
+    private readonly notificacionesService: SolicitudesNotificacionesService,
   ) {}
 
   async calificar(id: string, dto: CalificarSolicitudDto, user: AuthenticatedUser) {
@@ -73,7 +81,36 @@ export class SolicitudesCalificacionesService {
     }
 
     await this.recalcularPromedio(solicitud.tecnico_id);
+    await this.notificarCalificacion(solicitud, calificacion);
     return calificacion;
+  }
+
+  /** Avisa al técnico de la puntuación recibida. Un fallo al notificar no anula la calificación. */
+  private async notificarCalificacion(solicitud: Solicitud, calificacion: CalificacionTecnico) {
+    if (!solicitud.tecnico_id) return;
+    try {
+      const cliente = await this.usuariosRepository.findOne({
+        where: { id: solicitud.cliente_id },
+        select: { nombres: true, apellidos: true },
+      });
+      const nombreCliente = cliente
+        ? `${cliente.nombres} ${cliente.apellidos}`.trim()
+        : 'Tu cliente';
+      const estrellas = Number(calificacion.calificacion);
+      const comentario = calificacion.comentario ? ` Comentario: "${calificacion.comentario}"` : '';
+      await this.notificacionesService.actualizada(
+        solicitud.tecnico_id,
+        { id: solicitud.id, estado: solicitud.estado, calificacion: estrellas },
+        'Recibiste una calificación',
+        `${nombreCliente} calificó tu servicio con ${estrellas} de 5 estrellas.${comentario}`,
+        `/solicitudes/${solicitud.id}`,
+      );
+    } catch (error) {
+      this.logger.error(
+        `No se pudo notificar la calificación de la solicitud ${solicitud.id}`,
+        error instanceof Error ? error.stack : String(error),
+      );
+    }
   }
 
   private async recalcularPromedio(tecnicoId: string) {

@@ -3,10 +3,10 @@ import { onMounted, ref } from 'vue'
 import Button from 'primevue/button'
 import Skeleton from 'primevue/skeleton'
 import Textarea from 'primevue/textarea'
-import Toast from 'primevue/toast'
 import { useToast } from 'primevue/usetoast'
 import { RouterLink } from 'vue-router'
-import AppHeader from '../../components/layout/AppHeader.vue'
+import AppLayout from '../../components/layout/AppLayout.vue'
+import AppPageHeader from '../../components/layout/AppPageHeader.vue'
 import { solicitudesApi, type ReporteNoLlegada } from '../../services/solicitudes'
 
 const toast = useToast()
@@ -74,28 +74,26 @@ function fechaHora(fecha: string | null, hora?: string | null) {
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-cloud">
-    <AppHeader />
-    <main class="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
-      <Toast />
-      <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 class="text-2xl font-semibold text-ink">Reportes de posible inasistencia</h1>
-          <p class="mt-1 text-sm text-muted">
-            Revisa la información antes de confirmar o descartar cada reporte. Solo los confirmados aparecen en el perfil público.
-          </p>
-        </div>
-        <Button
-          label="Actualizar"
-          icon="pi pi-refresh"
-          severity="secondary"
-          variant="outlined"
-          :disabled="cargando"
-          @click="cargar"
-        />
-      </div>
+  <AppLayout>
+    <section class="app-page">
+      <AppPageHeader
+        titulo="Reportes de inasistencia"
+        subtitulo="Revisa la información antes de confirmar o descartar cada reporte. Solo los confirmados aparecen en el perfil público."
+        icono="pi pi-exclamation-triangle"
+      >
+        <template #acciones>
+          <Button
+            label="Actualizar"
+            icon="pi pi-refresh"
+            severity="secondary"
+            variant="outlined"
+            :loading="cargando"
+            @click="cargar"
+          />
+        </template>
+      </AppPageHeader>
 
-      <div v-if="error" class="rounded-lg bg-red-50 p-4 text-sm text-red-700">
+      <div v-if="error" class="rounded-lg bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">
         <i class="pi pi-exclamation-triangle mr-1" />{{ error }}
       </div>
 
@@ -103,16 +101,17 @@ function fechaHora(fecha: string | null, hora?: string | null) {
         <Skeleton v-for="fila in 3" :key="fila" height="14rem" />
       </div>
 
-      <div v-else-if="!reportes.length" class="rounded-xl border border-pacific/10 bg-card p-8 text-center">
-        <i class="pi pi-check-circle text-2xl text-emerald-600" />
-        <p class="mt-2 font-medium text-ink">No hay reportes pendientes</p>
+      <div v-else-if="!reportes.length" class="surface-panel empty-state">
+        <span class="empty-state-icon"><i class="pi pi-check-circle" /></span>
+        <p class="text-sm font-semibold text-ink">No hay reportes pendientes</p>
+        <p class="max-w-sm text-sm text-muted">Cuando un cliente reporte que el técnico no llegó, aparecerá aquí.</p>
       </div>
 
       <div v-else class="flex flex-col gap-4">
         <article
           v-for="reporte in reportes"
           :key="reporte.solicitud_id"
-          class="rounded-2xl border border-pacific/10 bg-card p-5 shadow-sm"
+          class="surface-panel p-5"
         >
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -142,7 +141,7 @@ function fechaHora(fecha: string | null, hora?: string | null) {
             </div>
           </dl>
 
-          <div class="mt-4 rounded-lg bg-cloud p-3">
+          <div class="mt-4 rounded-lg bg-[var(--p-surface-100)] p-3 dark:bg-[var(--p-surface-800)]">
             <p class="text-xs font-medium text-muted">Motivo informado</p>
             <p class="mt-1 whitespace-pre-line text-sm text-ink">{{ reporte.motivo }}</p>
           </div>
@@ -181,6 +180,6 @@ function fechaHora(fecha: string | null, hora?: string | null) {
           </div>
         </article>
       </div>
-    </main>
-  </div>
+    </section>
+  </AppLayout>
 </template>

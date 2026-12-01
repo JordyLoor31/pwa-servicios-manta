@@ -32,8 +32,12 @@ export class UsuariosController {
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
     @Query('q', new DefaultValuePipe('')) q: string,
+    @Query('rol', new DefaultValuePipe('')) rol: string,
   ) {
-    return this.usuariosService.findAll(page, limit, q || undefined);
+    const rolValido = Object.values(RolUsuario).includes(rol as RolUsuario)
+      ? (rol as RolUsuario)
+      : undefined;
+    return this.usuariosService.findAll(page, limit, q || undefined, rolValido);
   }
 
   @Get(':id')
