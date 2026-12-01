@@ -6,6 +6,13 @@ import type { CorsOptions } from '@nestjs/common/interfaces/external/cors-option
 import { ConfigService } from '@nestjs/config';
 import { AppModule } from './app.module';
 
+// Las fechas/horas que envía el frontend (fecha_propuesta, hora_propuesta, "fin del día")
+// son hora local de Manta y llegan sin zona horaria. Fijamos la zona del proceso para que
+// se interpreten igual en cualquier servidor (los de la nube suelen estar en UTC).
+// Ecuador continental no usa horario de verano. Se fija siempre (algunas plataformas
+// definen TZ=UTC por defecto, lo que volvería a romper estas validaciones).
+process.env.TZ = 'America/Guayaquil';
+
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const config = app.get(ConfigService);
