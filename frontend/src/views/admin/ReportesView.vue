@@ -295,23 +295,40 @@ function exportarTiempos() {
     titulo: 'Tiempos del servicio',
     filtros: filtrosPdf(),
     orientacion: 'portrait',
-    notas: [tiempos.value.nota],
-    tablas: [tablaPdf(['Intervalo', 'Métrica', 'Valor'], filas)],
+    notas: [
+      `${tiempos.value.nota} La mediana es más representativa que el promedio cuando hay casos atípicos.`,
+    ],
+    tablas: [
+      tablaPdf(['Intervalo', 'Métrica', 'Valor'], filas, { filasNegrita: [1, 6] }),
+    ],
   })
 }
 
 function filasTiempoPdf(tiempo: EstadisticaTiempo) {
   return [
-    ['Promedio', valorMinutosPdf(tiempo.promedioMinutos)],
-    ['Mediana', valorMinutosPdf(tiempo.medianaMinutos)],
-    ['Mínimo', valorMinutosPdf(tiempo.minimoMinutos)],
-    ['Máximo', valorMinutosPdf(tiempo.maximoMinutos)],
+    ['Promedio', valorDuracionPdf(tiempo.promedioMinutos)],
+    ['Mediana', valorDuracionPdf(tiempo.medianaMinutos)],
+    ['Mínimo', valorDuracionPdf(tiempo.minimoMinutos)],
+    ['Máximo', valorDuracionPdf(tiempo.maximoMinutos)],
     ['Solicitudes excluidas por fechas faltantes', formatearNumeroPdf(tiempo.excluidas)],
   ]
 }
 
-function valorMinutosPdf(valor: number | null) {
-  return valor === null ? 'Sin datos' : `${formatearNumeroPdf(valor, 2)} min`
+function valorDuracionPdf(valor: number | null) {
+  if (valor === null) return 'Sin datos'
+  if (valor < 60) return `${formatearNumeroPdf(valor, 1)} min`
+
+  const minutos = Math.round(valor)
+  if (valor < 24 * 60) {
+    const minutosEnRango = Math.min(minutos, 24 * 60 - 1)
+    const horas = Math.floor(minutosEnRango / 60)
+    const restoMinutos = minutosEnRango % 60
+    return `${horas} h ${restoMinutos} min`
+  }
+
+  const dias = Math.floor(minutos / (24 * 60))
+  const horas = Math.floor((minutos % (24 * 60)) / 60)
+  return `${dias} d ${horas} h`
 }
 
 function mostrarCalificacionPdf(valor: number | null) {

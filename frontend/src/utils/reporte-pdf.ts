@@ -25,6 +25,7 @@ export interface TablaReportePdf {
   titulo?: string
   encabezados: string[]
   filas: (string | number)[][]
+  filasNegrita?: number[]
   total?: string | CellInput[]
 }
 
@@ -63,7 +64,12 @@ export function formatearFechaHoraPdf(valor: string | Date) {
   return `${parte('day')}/${parte('month')}/${parte('year')} ${parte('hour')}:${parte('minute')}`
 }
 
-export async function crearReportePdf(opciones: CrearReportePdfOptions) {
+export function crearReportePdf(opciones: CrearReportePdfOptions): Promise<void>
+export function crearReportePdf(opciones: CrearReportePdfOptions, descargar: false): Promise<Blob>
+export async function crearReportePdf(
+  opciones: CrearReportePdfOptions,
+  descargar = true,
+): Promise<void | Blob> {
   const logo = await cargarLogoCamello()
   const pdf = new jsPDF({
     orientation: opciones.orientacion,
@@ -116,6 +122,11 @@ export async function crearReportePdf(opciones: CrearReportePdfOptions) {
       head: [tabla.encabezados],
       body: tabla.filas,
       foot: filaPie(tabla),
+      didParseCell: (datos) => {
+        if (datos.section === 'body' && tabla.filasNegrita?.includes(datos.row.index)) {
+          datos.cell.styles.fontStyle = 'bold'
+        }
+      },
       showHead: 'everyPage',
       showFoot: 'lastPage',
       rowPageBreak: 'avoid',
@@ -178,7 +189,11 @@ export async function crearReportePdf(opciones: CrearReportePdfOptions) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)/g, '')
-  pdf.save(`${nombreArchivo}.pdf`)
+  if (descargar) {
+    pdf.save(`${nombreArchivo}.pdf`)
+    return
+  }
+  return pdf.output('blob')
 }
 
 function cargarLogoCamello() {
