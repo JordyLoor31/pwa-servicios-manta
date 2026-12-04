@@ -88,6 +88,7 @@ export async function crearReportePdf(
   const alturaFiltros = lineasFiltros.length * 4
   const inicioContenido = 42 + alturaFiltros + 2
   const notas = (opciones.notas ?? []).filter(Boolean)
+  const paginasConElementosFijos = new Set<number>()
   let cursorY = inicioContenido
 
   pdf.setProperties({ title: opciones.titulo, author: 'CamelloApp' })
@@ -162,6 +163,10 @@ export async function crearReportePdf(
       },
       didDrawPage: ({ cursor }) => {
         if (cursor) cursorFinalY = cursor.y
+        const numeroPagina = pdf.getCurrentPageInfo().pageNumber
+        if (paginasConElementosFijos.has(numeroPagina)) return
+        paginasConElementosFijos.add(numeroPagina)
+
         dibujarEncabezado(pdf, {
           titulo: opciones.titulo,
           logo,
@@ -172,7 +177,7 @@ export async function crearReportePdf(
         dibujarPie(pdf, {
           autor: opciones.autor ?? 'Administrador',
           fecha: fechaGeneracion,
-          numeroPagina: pdf.getCurrentPageInfo().pageNumber,
+          numeroPagina,
           anchoPagina,
           altoPagina,
         })
