@@ -76,6 +76,7 @@ const grupos = computed<GrupoMenu[]>(() => {
         { label: 'Categorías', icon: 'pi pi-tags', ruta: '/categorias' },
         { label: 'Usuarios', icon: 'pi pi-users', ruta: '/usuarios' },
         { label: 'Inasistencias', icon: 'pi pi-exclamation-triangle', ruta: '/admin/inasistencias' },
+        { label: 'Reportes', icon: 'pi pi-chart-bar', ruta: '/reportes' },
       ],
     })
   }

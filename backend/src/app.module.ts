@@ -17,6 +17,7 @@ import { NotificacionesModule } from './modules/notificaciones/notificaciones.mo
 import { NotificacionesPushModule } from './modules/notificaciones-push/notificaciones-push.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { MailModule } from './modules/mail/mail.module';
+import { ReportesModule } from './modules/reportes/reportes.module';
 import { Usuario } from './modules/usuarios/entities/usuario.entity';
 import { PerfilTecnico } from './modules/perfiles-tecnico/entities/perfil-tecnico.entity';
 import { DisponibilidadTecnico } from './modules/perfiles-tecnico/entities/disponibilidad-tecnico.entity';
@@ -94,6 +95,7 @@ import { CalificacionTecnico } from './modules/solicitudes/entities/calificacion
     ChatModule,
     NotificacionesModule,
     NotificacionesPushModule,
+    ReportesModule,
   ],
   controllers: [AppController],
   providers: [

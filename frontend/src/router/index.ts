@@ -28,6 +28,12 @@ const router = createRouter({
       meta: { roles: ['admin'], etiqueta: 'Reportes de inasistencia' },
     },
     {
+      path: '/reportes',
+      name: 'reportes',
+      component: () => import('../views/admin/ReportesView.vue'),
+      meta: { roles: ['admin'], etiqueta: 'Reportes' },
+    },
+    {
       path: '/direcciones',
       name: 'direcciones',
       component: () => import('../views/direcciones/MisDireccionesView.vue'),
