@@ -23,6 +23,7 @@ import {
 import type { CategoriaServicio } from '../../types/categorias'
 import {
   crearReportePdf,
+  formatearDuracionPdf,
   formatearFechaHoraPdf,
   formatearNumeroPdf,
   formatearPorcentajePdf,
@@ -263,17 +264,13 @@ function exportarDemanda() {
   })
 }
 
-function valorMinutos(valor: number | null) {
-  return valor === null ? 'Sin datos' : `${valor.toFixed(2)} min`
-}
-
 function filasTiempo(tiempo: EstadisticaTiempo) {
   return [
-    ['Promedio', valorMinutos(tiempo.promedioMinutos)],
-    ['Mediana', valorMinutos(tiempo.medianaMinutos)],
-    ['Mínimo', valorMinutos(tiempo.minimoMinutos)],
-    ['Máximo', valorMinutos(tiempo.maximoMinutos)],
-    ['Solicitudes excluidas por fechas faltantes', String(tiempo.excluidas)],
+    ['Promedio', formatearDuracionPdf(tiempo.promedioMinutos)],
+    ['Mediana', formatearDuracionPdf(tiempo.medianaMinutos)],
+    ['Mínimo', formatearDuracionPdf(tiempo.minimoMinutos)],
+    ['Máximo', formatearDuracionPdf(tiempo.maximoMinutos)],
+    ['Solicitudes excluidas por fechas faltantes', formatearNumeroPdf(tiempo.excluidas)],
   ]
 }
 
@@ -306,37 +303,16 @@ function exportarTiempos() {
 
 function filasTiempoPdf(tiempo: EstadisticaTiempo) {
   return [
-    ['Promedio', valorDuracionPdf(tiempo.promedioMinutos)],
-    ['Mediana', valorDuracionPdf(tiempo.medianaMinutos)],
-    ['Mínimo', valorDuracionPdf(tiempo.minimoMinutos)],
-    ['Máximo', valorDuracionPdf(tiempo.maximoMinutos)],
+    ['Promedio', formatearDuracionPdf(tiempo.promedioMinutos)],
+    ['Mediana', formatearDuracionPdf(tiempo.medianaMinutos)],
+    ['Mínimo', formatearDuracionPdf(tiempo.minimoMinutos)],
+    ['Máximo', formatearDuracionPdf(tiempo.maximoMinutos)],
     ['Solicitudes excluidas por fechas faltantes', formatearNumeroPdf(tiempo.excluidas)],
   ]
 }
 
-function valorDuracionPdf(valor: number | null) {
-  if (valor === null) return 'Sin datos'
-  if (valor < 60) return `${formatearNumeroPdf(valor, 1)} min`
-
-  const minutos = Math.round(valor)
-  if (valor < 24 * 60) {
-    const minutosEnRango = Math.min(minutos, 24 * 60 - 1)
-    const horas = Math.floor(minutosEnRango / 60)
-    const restoMinutos = minutosEnRango % 60
-    return `${horas} h ${restoMinutos} min`
-  }
-
-  const dias = Math.floor(minutos / (24 * 60))
-  const horas = Math.floor((minutos % (24 * 60)) / 60)
-  return `${dias} d ${horas} h`
-}
-
 function mostrarCalificacionPdf(valor: number | null) {
   return valor === null ? 'Sin calificaciones' : formatearNumeroPdf(valor, 2)
-}
-
-function mostrarCalificacion(valor: number | null) {
-  return valor === null ? 'Sin calificaciones' : valor.toFixed(2)
 }
 
 function etiquetaEstado(valor: EstadoSolicitud) {
@@ -462,8 +438,8 @@ function etiquetaEstado(valor: EstadoSolicitud) {
                 { label: 'Administradores', value: resumen.usuariosPorRol.admin },
                 { label: 'Solicitudes completadas', value: resumen.totalCompletadas },
                 { label: 'Total de solicitudes', value: resumen.totalSolicitudes },
-                { label: 'Calificación promedio', value: mostrarCalificacion(resumen.calificacionPromedio) },
-                { label: 'Completadas sobre el total', value: `${resumen.porcentajeCompletadas.toFixed(1)}%` },
+                { label: 'Calificación promedio', value: mostrarCalificacionPdf(resumen.calificacionPromedio) },
+                { label: 'Completadas sobre el total', value: formatearPorcentajePdf(resumen.porcentajeCompletadas) },
               ]"
               :key="tarjeta.label"
               class="rounded-lg bg-[var(--p-surface-100)] p-3 dark:bg-[var(--p-surface-800)]"
@@ -508,7 +484,7 @@ function etiquetaEstado(valor: EstadoSolicitud) {
                 <template #body="{ data }">{{ data.tecnico || 'Sin asignar' }}</template>
               </Column>
               <Column header="Calificación">
-                <template #body="{ data }">{{ mostrarCalificacion(data.calificacion) }}</template>
+                <template #body="{ data }">{{ mostrarCalificacionPdf(data.calificacion) }}</template>
               </Column>
               <template #empty><span class="text-muted">No hay solicitudes para los filtros seleccionados.</span></template>
             </DataTable>
@@ -525,7 +501,7 @@ function etiquetaEstado(valor: EstadoSolicitud) {
               <Column field="categoria" header="Categoría" />
               <Column field="total" header="Solicitudes" />
               <Column header="Porcentaje">
-                <template #body="{ data }">{{ data.porcentaje.toFixed(1) }}%</template>
+                <template #body="{ data }">{{ formatearPorcentajePdf(data.porcentaje) }}</template>
               </Column>
               <template #empty><span class="text-muted">No hay demanda en el período.</span></template>
             </DataTable>

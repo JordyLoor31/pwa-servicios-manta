@@ -49,6 +49,23 @@ export function formatearPorcentajePdf(valor: number) {
   return `${formatearNumeroPdf(valor, 1)} %`
 }
 
+export function formatearDuracionPdf(valor: number | null) {
+  if (valor === null) return 'Sin datos'
+  if (valor < 60) return `${formatearNumeroPdf(valor, 1)} min`
+
+  const minutos = Math.round(valor)
+  if (valor < 24 * 60) {
+    const minutosEnRango = Math.min(minutos, 24 * 60 - 1)
+    const horas = Math.floor(minutosEnRango / 60)
+    const restoMinutos = minutosEnRango % 60
+    return `${horas} h ${restoMinutos} min`
+  }
+
+  const dias = Math.floor(minutos / (24 * 60))
+  const horas = Math.floor((minutos % (24 * 60)) / 60)
+  return `${dias} d ${horas} h`
+}
+
 export function formatearFechaHoraPdf(valor: string | Date) {
   const partes = new Intl.DateTimeFormat('es-EC', {
     timeZone: 'America/Guayaquil',
