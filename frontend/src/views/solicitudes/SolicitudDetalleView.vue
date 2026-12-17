@@ -1136,6 +1136,12 @@ function onPostulacionEnviada() {
               <div class="mt-3 flex flex-col gap-2">
                 <template v-if="esMiSolicitud">
                   <Button
+                    v-if="esSolicitudDirecta && (solicitud.estado === 'rechazada' || solicitud.estado === 'expirada')"
+                    label="Buscar otro técnico"
+                    icon="pi pi-search"
+                    @click="router.push('/directorio')"
+                  />
+                  <Button
                     v-if="puedeCancelar"
                     label="Cancelar solicitud"
                     icon="pi pi-times"
