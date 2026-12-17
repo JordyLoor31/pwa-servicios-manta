@@ -15,7 +15,7 @@ import { Direccion } from '../../direcciones/entities/direccion.entity';
 import { CrearPostulacionDto } from '../dtos/crear-postulacion.dto';
 import type { AuthenticatedUser } from '../../auth/decorators/current-user.decorator';
 import { RolUsuario } from '../../usuarios/entities/usuario.entity';
-import { calcularDistanciaKm } from '../utils/geo';
+import { calcularDistanciaKm, calcularDistanciaKmPrecisa } from '../utils/geo';
 import { SolicitudesConsultaService } from './solicitudes-consulta.service';
 import { SolicitudesNotificacionesService } from './solicitudes-notificaciones.service';
 
@@ -212,6 +212,72 @@ export class SolicitudesPostulacionesService {
 
     throw new BadRequestException(
       `La ubicación del cliente está a ${distanciaKm.toFixed(2)} km de tu dirección y supera tu radio de cobertura de ${radioCoberturaKm} km.`,
+    );
+  }
+
+  async validarCoberturaDirigida(
+    solicitud: Solicitud,
+    tecnicoId: string,
+    perfil: Pick<PerfilTecnico, 'radio_cobertura_km'>,
+  ) {
+    const mensajeNoVerificable = 'No se puede verificar que el técnico cubra esa dirección';
+    const radioCoberturaKm = perfil.radio_cobertura_km;
+    if (
+      typeof radioCoberturaKm !== 'number' ||
+      !Number.isFinite(radioCoberturaKm) ||
+      radioCoberturaKm <= 0
+    ) {
+      throw new BadRequestException(mensajeNoVerificable);
+    }
+
+    const direccion = await this.direccionesRepository.findOne({
+      where: { usuario_id: tecnicoId, es_principal: true },
+    });
+    const coordenadasSolicitud = [
+      solicitud.direccion_latitud,
+      solicitud.direccion_longitud,
+    ] as const;
+    const coordenadasTecnico = direccion
+      ? [direccion.latitud, direccion.longitud] as const
+      : null;
+    if (
+      !direccion ||
+      !this.coordenadasValidas(coordenadasSolicitud) ||
+      !coordenadasTecnico ||
+      !this.coordenadasValidas(coordenadasTecnico)
+    ) {
+      throw new BadRequestException(mensajeNoVerificable);
+    }
+
+    const distanciaKm = calcularDistanciaKmPrecisa(
+      coordenadasSolicitud[0],
+      coordenadasSolicitud[1],
+      coordenadasTecnico[0],
+      coordenadasTecnico[1],
+    );
+    if (!Number.isFinite(distanciaKm)) {
+      throw new BadRequestException(mensajeNoVerificable);
+    }
+    if (distanciaKm > radioCoberturaKm) {
+      throw new BadRequestException(
+        `La ubicación del cliente está a ${distanciaKm.toFixed(2)} km de tu dirección y supera tu radio de cobertura de ${radioCoberturaKm} km.`,
+      );
+    }
+  }
+
+  private coordenadasValidas(
+    coordenadas: readonly [unknown, unknown],
+  ): coordenadas is readonly [number, number] {
+    const [latitud, longitud] = coordenadas;
+    return (
+      typeof latitud === 'number' &&
+      Number.isFinite(latitud) &&
+      latitud >= -90 &&
+      latitud <= 90 &&
+      typeof longitud === 'number' &&
+      Number.isFinite(longitud) &&
+      longitud >= -180 &&
+      longitud <= 180
     );
   }
 

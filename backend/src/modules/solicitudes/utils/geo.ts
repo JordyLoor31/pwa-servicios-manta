@@ -20,3 +20,25 @@ export function calcularDistanciaKm(
       Math.sin(deltaLon / 2) ** 2;
   return Number((6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(2));
 }
+
+export function calcularDistanciaKmPrecisa(
+  latitudOrigen: number,
+  longitudOrigen: number,
+  latitudDestino: number,
+  longitudDestino: number,
+) {
+  const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
+  const deltaLat = toRadians(latitudDestino - latitudOrigen);
+  const deltaLon = toRadians(longitudDestino - longitudOrigen);
+  const a = Math.min(
+    1,
+    Math.max(
+      0,
+      Math.sin(deltaLat / 2) ** 2 +
+        Math.cos(toRadians(latitudOrigen)) *
+          Math.cos(toRadians(latitudDestino)) *
+          Math.sin(deltaLon / 2) ** 2,
+    ),
+  );
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}

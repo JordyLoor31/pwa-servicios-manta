@@ -181,12 +181,13 @@ export class SolicitudesService {
           'El técnico seleccionado no tiene una tarifa configurada para el tipo de servicio elegido',
         );
       }
-      await this.postulacionesService.validarCobertura(
+      await this.postulacionesService.validarCoberturaDirigida(
         {
           direccion_latitud: dto.direccion_latitud ?? null,
           direccion_longitud: dto.direccion_longitud ?? null,
         } as Solicitud,
         dto.tecnico_id,
+        perfil,
       );
     }
     const ahora = new Date();

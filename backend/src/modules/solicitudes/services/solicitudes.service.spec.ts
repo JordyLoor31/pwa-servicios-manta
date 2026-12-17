@@ -86,6 +86,7 @@ function createSolicitudesService() {
   const consultasService = { detalle: asyncMock().mockResolvedValue({}) };
   const postulacionesService = {
     validarCobertura: asyncMock().mockResolvedValue(undefined),
+    validarCoberturaDirigida: asyncMock().mockResolvedValue(undefined),
   };
   const service = new SolicitudesService(
     solicitudesRepository,
@@ -357,12 +358,13 @@ describe('SolicitudesService directed requests', () => {
         fecha_expiracion_oferta: expect.any(Date),
       }),
     );
-    expect(mocks.postulacionesService.validarCobertura).toHaveBeenCalledWith(
+    expect(mocks.postulacionesService.validarCoberturaDirigida).toHaveBeenCalledWith(
       expect.objectContaining({
         direccion_latitud: directedDto.direccion_latitud,
         direccion_longitud: directedDto.direccion_longitud,
       }),
       tecnico.id,
+      expect.objectContaining({ usuario_id: tecnico.id }),
     );
     expect(mocks.notificacionesService.nueva).toHaveBeenCalledTimes(1);
     expect(mocks.notificacionesService.nueva).toHaveBeenCalledWith(tecnico.id, {});
@@ -392,7 +394,7 @@ describe('SolicitudesService directed requests', () => {
 
   it('rejects a directed request outside the technician coverage radius', async () => {
     const mocks = prepareDirectedCreation();
-    mocks.postulacionesService.validarCobertura.mockRejectedValue(
+    mocks.postulacionesService.validarCoberturaDirigida.mockRejectedValue(
       new BadRequestException('La ubicación supera el radio de cobertura'),
     );
 
