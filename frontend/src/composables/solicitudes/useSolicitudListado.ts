@@ -56,11 +56,18 @@ export function useSolicitudListado(esCliente: { value: boolean }) {
         )
         if (idCarga !== cargaActual) return
         total.value = respuesta.total
+        const datosPagina =
+          respuesta.data.length > SOLICITUDES_POR_PAGINA
+            ? respuesta.data.slice(
+                (page.value - 1) * SOLICITUDES_POR_PAGINA,
+                page.value * SOLICITUDES_POR_PAGINA,
+              )
+            : respuesta.data
         const paginas = Math.max(
           1,
           Math.ceil(respuesta.total / SOLICITUDES_POR_PAGINA),
         )
-        const paginaVacia = page.value > 1 && respuesta.data.length === 0
+        const paginaVacia = page.value > 1 && datosPagina.length === 0
 
         if (page.value > paginas || paginaVacia) {
           const siguiente = retrocederSiVacia
@@ -73,7 +80,7 @@ export function useSolicitudListado(esCliente: { value: boolean }) {
           }
         }
 
-        solicitudes.value = respuesta.data
+        solicitudes.value = datosPagina
         break
       }
       sincronizarPaginaUrl()
