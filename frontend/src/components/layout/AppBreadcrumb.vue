@@ -2,8 +2,12 @@
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import Breadcrumb from 'primevue/breadcrumb'
+import { leerUsuario } from '../../composables/auth/useAuthz'
 
 const route = useRoute()
+const props = defineProps<{
+  etiquetaPerfilTecnico?: string
+}>()
 
 interface BreadcrumbItem {
   label: string
@@ -33,6 +37,17 @@ function etiqueta(ruta: string) {
 }
 
 const items = computed<BreadcrumbItem[]>(() => {
+  if (route.name === 'tecnico-publico') {
+    const etiquetaPerfil = props.etiquetaPerfilTecnico || 'Perfil del técnico'
+    if (leerUsuario()?.rol === 'cliente') {
+      return [
+        { label: 'Técnicos', ruta: '/directorio' },
+        { label: etiquetaPerfil },
+      ]
+    }
+    return [{ label: 'Perfil del técnico' }]
+  }
+
   const segmentos = route.path.split('/').filter(Boolean)
   const lista: BreadcrumbItem[] = []
   let ruta = ''

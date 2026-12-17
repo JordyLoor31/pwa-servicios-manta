@@ -9,6 +9,10 @@ import { useAuthz } from '../../composables/auth/useAuthz'
 import { useConfiguracionCuenta } from '../../composables/auth/useOnboarding'
 import { useSidebar } from '../../composables/useSidebar'
 
+const props = defineProps<{
+  etiquetaPerfilTecnico?: string
+}>()
+
 const route = useRoute()
 const { usuario, hasAnyRole } = useAuthz()
 const { colapsado, menuMovilVisible, alternarColapso, cerrarMenuMovil } = useSidebar()
@@ -44,7 +48,7 @@ watch(
     </aside>
 
     <div class="app-main">
-      <AppHeader />
+      <AppHeader :etiqueta-perfil-tecnico="props.etiquetaPerfilTecnico" />
       <div class="app-content">
         <div v-if="mostrarAlertaConfiguracion && estado" class="app-alert-slot">
           <ConfiguracionPendienteAlert :estado="estado" />

@@ -21,7 +21,7 @@ const router = createRouter({
       path: '/tecnico/:id',
       name: 'tecnico-publico',
       component: () => import('../views/perfil/TecnicoPerfilPublicoView.vue'),
-      meta: { publica: true, permitirSesion: true },
+      meta: { publica: true, permitirSesion: true, etiqueta: 'Perfil del técnico' },
     },
     {
       path: '/directorio',

@@ -15,6 +15,10 @@ import { useSidebar } from '../../composables/useSidebar'
 import { useAuthz, cerrarSesion } from '../../composables/auth/useAuthz'
 import { usarNotificaciones, limpiarNotificacionesNuevas, type Notificacion } from '../../composables/notificaciones/useNotificaciones'
 
+const props = defineProps<{
+  etiquetaPerfilTecnico?: string
+}>()
+
 const router = useRouter()
 const saliendo = ref(false)
 const { isDark, toggle } = useTheme()
@@ -136,7 +140,11 @@ function logout() {
           <span class="hidden text-[1.05rem] font-bold tracking-tight text-ink sm:inline">CamelloApp</span>
         </RouterLink>
 
-        <AppBreadcrumb v-if="autenticado" class="min-w-0 flex-1" />
+        <AppBreadcrumb
+          v-if="autenticado"
+          :etiqueta-perfil-tecnico="props.etiquetaPerfilTecnico"
+          class="min-w-0 flex-1"
+        />
         <div v-else class="flex-1" />
 
         <div class="flex shrink-0 items-center gap-1 sm:gap-1.5">

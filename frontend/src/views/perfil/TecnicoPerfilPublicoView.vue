@@ -34,6 +34,11 @@ const tecnicoId = computed(() => {
   const id = route.params.id
   return typeof id === 'string' ? id : ''
 })
+const etiquetaBreadcrumb = computed(() =>
+  perfil.value
+    ? `${perfil.value.usuario.nombres} ${perfil.value.usuario.apellidos}`.trim()
+    : 'Perfil del técnico',
+)
 
 watch(tecnicoId, () => {
   perfil.value = null
@@ -162,6 +167,7 @@ onBeforeUnmount(() => {
 <template>
   <component
     :is="estaAutenticado ? AppLayout : 'main'"
+    v-bind="estaAutenticado ? { etiquetaPerfilTecnico: etiquetaBreadcrumb } : {}"
     :class="{ 'min-h-screen bg-[var(--p-content-background)]': !estaAutenticado }"
   >
     <header
