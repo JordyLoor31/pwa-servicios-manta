@@ -18,6 +18,7 @@ import { CrearPostulacionDto } from '../dtos/crear-postulacion.dto';
 import { CalificarSolicitudDto } from '../dtos/calificar-solicitud.dto';
 import { ReportarNoLlegadaDto } from '../dtos/reportar-no-llegada.dto';
 import { RevisarNoLlegadaDto } from '../dtos/revisar-no-llegada.dto';
+import { VerificarCoberturaQueryDto } from '../dtos/verificar-cobertura-query.dto';
 import { Roles } from '../../auth/decorators/roles.decorator';
 import { CurrentUser, type AuthenticatedUser } from '../../auth/decorators/current-user.decorator';
 import { RolUsuario } from '../../usuarios/entities/usuario.entity';
@@ -38,6 +39,16 @@ export class SolicitudesController {
     @Headers('idempotency-key') idempotencyKey?: string,
   ) {
     return this.solicitudesService.crear(user.id, dto, idempotencyKey);
+  }
+
+  @Roles(RolUsuario.CLIENTE)
+  @Get('verificar-cobertura')
+  verificarCobertura(@Query() dto: VerificarCoberturaQueryDto) {
+    return this.solicitudesService.verificarCobertura(
+      dto.tecnico_id,
+      dto.lat,
+      dto.lng,
+    );
   }
 
   @Roles(RolUsuario.CLIENTE)

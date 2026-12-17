@@ -26,7 +26,11 @@ import type { AuthenticatedUser } from '../../auth/decorators/current-user.decor
 import { SolicitudesDisponibilidadService } from './solicitudes-disponibilidad.service';
 import { SolicitudesNotificacionesService } from './solicitudes-notificaciones.service';
 import { SolicitudesConsultaService, type FiltrosSolicitudes } from './solicitudes-consulta.service';
-import { SolicitudesPostulacionesService } from './solicitudes-postulaciones.service';
+import {
+  mensajeCoberturaDirigida,
+  SolicitudesPostulacionesService,
+  type ResultadoCoberturaDirigida,
+} from './solicitudes-postulaciones.service';
 import { SolicitudesCalificacionesService } from './solicitudes-calificaciones.service';
 
 @Injectable()
@@ -181,7 +185,7 @@ export class SolicitudesService {
           'El técnico seleccionado no tiene una tarifa configurada para el tipo de servicio elegido',
         );
       }
-      await this.postulacionesService.validarCoberturaDirigida(
+      const resultadoCobertura = await this.postulacionesService.resultadoCoberturaDirigida(
         {
           direccion_latitud: dto.direccion_latitud ?? null,
           direccion_longitud: dto.direccion_longitud ?? null,
@@ -189,6 +193,9 @@ export class SolicitudesService {
         dto.tecnico_id,
         perfil,
       );
+      if (!resultadoCobertura.cubre) {
+        throw new BadRequestException(mensajeCoberturaDirigida(resultadoCobertura));
+      }
     }
     const ahora = new Date();
     if (dto.fecha_propuesta && dto.hora_propuesta) {
@@ -277,6 +284,43 @@ export class SolicitudesService {
     }
 
     return vista;
+  }
+
+  async verificarCobertura(tecnicoId: string, latitud: number, longitud: number) {
+    const tecnico = await this.usuariosRepository.findOneBy({ id: tecnicoId });
+    if (
+      !tecnico ||
+      tecnico.rol !== RolUsuario.TECNICO ||
+      tecnico.estado !== EstadoUsuario.ACTIVO
+    ) {
+      return this.resultadoCoberturaPublico({
+        cubre: false,
+        motivo: 'tecnico_inactivo',
+        distancia_km: null,
+        radio_km: null,
+      });
+    }
+
+    const perfil = await this.perfilesRepository.findOneBy({ usuario_id: tecnicoId });
+    const resultado = await this.postulacionesService.resultadoCoberturaDirigida(
+      {
+        direccion_latitud: latitud,
+        direccion_longitud: longitud,
+      } as Solicitud,
+      tecnicoId,
+      perfil,
+    );
+    return this.resultadoCoberturaPublico(resultado);
+  }
+
+  private resultadoCoberturaPublico(resultado: ResultadoCoberturaDirigida) {
+    const mostrarRadio = resultado.motivo === 'ok' || resultado.motivo === 'fuera_de_rango';
+    return {
+      ...resultado,
+      distancia_km:
+        resultado.distancia_km === null ? null : Number(resultado.distancia_km.toFixed(1)),
+      radio_km: mostrarRadio ? resultado.radio_km : null,
+    };
   }
 
   async listarPostulaciones(id: string, user: AuthenticatedUser) {

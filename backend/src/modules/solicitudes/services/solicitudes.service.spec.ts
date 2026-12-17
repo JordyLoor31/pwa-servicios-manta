@@ -7,7 +7,11 @@ import { CalificacionTecnico } from '../entities/calificacion-tecnico.entity';
 import { SolicitudesCalificacionesService } from './solicitudes-calificaciones.service';
 import { EstadoUsuario, RolUsuario } from '../../usuarios/entities/usuario.entity';
 import { PerfilTecnico } from '../../perfiles-tecnico/entities/perfil-tecnico.entity';
-import { SolicitudesPostulacionesService } from './solicitudes-postulaciones.service';
+import {
+  mensajeCoberturaDirigida,
+  SolicitudesPostulacionesService,
+  type ResultadoCoberturaDirigida,
+} from './solicitudes-postulaciones.service';
 import { SolicitudesConsultaService } from './solicitudes-consulta.service';
 import { EstadoPostulacion, PostulacionSolicitud } from '../entities/postulacion-solicitud.entity';
 import { SolicitudCategoria } from '../entities/solicitud-categoria.entity';
@@ -86,7 +90,12 @@ function createSolicitudesService() {
   const consultasService = { detalle: asyncMock().mockResolvedValue({}) };
   const postulacionesService = {
     validarCobertura: asyncMock().mockResolvedValue(undefined),
-    validarCoberturaDirigida: asyncMock().mockResolvedValue(undefined),
+    resultadoCoberturaDirigida: asyncMock().mockResolvedValue({
+      cubre: true,
+      motivo: 'ok',
+      distancia_km: 0.1,
+      radio_km: 1,
+    } satisfies ResultadoCoberturaDirigida),
   };
   const service = new SolicitudesService(
     solicitudesRepository,
@@ -358,7 +367,7 @@ describe('SolicitudesService directed requests', () => {
         fecha_expiracion_oferta: expect.any(Date),
       }),
     );
-    expect(mocks.postulacionesService.validarCoberturaDirigida).toHaveBeenCalledWith(
+    expect(mocks.postulacionesService.resultadoCoberturaDirigida).toHaveBeenCalledWith(
       expect.objectContaining({
         direccion_latitud: directedDto.direccion_latitud,
         direccion_longitud: directedDto.direccion_longitud,
@@ -394,14 +403,63 @@ describe('SolicitudesService directed requests', () => {
 
   it('rejects a directed request outside the technician coverage radius', async () => {
     const mocks = prepareDirectedCreation();
-    mocks.postulacionesService.validarCoberturaDirigida.mockRejectedValue(
-      new BadRequestException('La ubicación supera el radio de cobertura'),
-    );
+    const resultado: ResultadoCoberturaDirigida = {
+      cubre: false,
+      motivo: 'fuera_de_rango',
+      distancia_km: 3.31,
+      radio_km: 0.2,
+    };
+    mocks.postulacionesService.resultadoCoberturaDirigida.mockResolvedValue(resultado);
 
     await expect(mocks.service.crear(cliente.id, directedDto)).rejects.toThrow(
-      'La ubicación supera el radio de cobertura',
+      mensajeCoberturaDirigida(resultado),
     );
     expect(mocks.solicitudesRepository.save).not.toHaveBeenCalled();
+  });
+
+  it('returns the same rounded out-of-range coverage result used when creating the directed request', async () => {
+    const mocks = prepareDirectedCreation();
+    const resultado: ResultadoCoberturaDirigida = {
+      cubre: false,
+      motivo: 'fuera_de_rango',
+      distancia_km: 3.31,
+      radio_km: 0.2,
+    };
+    mocks.postulacionesService.resultadoCoberturaDirigida.mockResolvedValue(resultado);
+
+    await expect(
+      mocks.service.verificarCobertura(tecnico.id, directedDto.direccion_latitud, directedDto.direccion_longitud),
+    ).resolves.toEqual({
+      cubre: false,
+      motivo: 'fuera_de_rango',
+      distancia_km: 3.3,
+      radio_km: 0.2,
+    });
+    await expect(mocks.service.crear(cliente.id, directedDto)).rejects.toThrow(
+      mensajeCoberturaDirigida(resultado),
+    );
+  });
+
+  it('returns tecnico_inactivo when the selected user is missing or inactive', async () => {
+    const mocks = createSolicitudesService();
+
+    await expect(
+      mocks.service.verificarCobertura(tecnico.id, 0, 0),
+    ).resolves.toEqual({
+      cubre: false,
+      motivo: 'tecnico_inactivo',
+      distancia_km: null,
+      radio_km: null,
+    });
+
+    mocks.usuariosRepository.findOneBy.mockResolvedValue({
+      id: tecnico.id,
+      rol: RolUsuario.TECNICO,
+      estado: EstadoUsuario.INACTIVO,
+    } as Usuario);
+    await expect(
+      mocks.service.verificarCobertura(tecnico.id, 0, 0),
+    ).resolves.toMatchObject({ cubre: false, motivo: 'tecnico_inactivo' });
   });
 
   it('rejects self-assignment', async () => {

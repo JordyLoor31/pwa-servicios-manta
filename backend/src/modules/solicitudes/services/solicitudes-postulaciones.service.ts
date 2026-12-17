@@ -19,6 +19,34 @@ import { calcularDistanciaKm, calcularDistanciaKmPrecisa } from '../utils/geo';
 import { SolicitudesConsultaService } from './solicitudes-consulta.service';
 import { SolicitudesNotificacionesService } from './solicitudes-notificaciones.service';
 
+export type MotivoCoberturaDirigida =
+  | 'ok'
+  | 'sin_radio'
+  | 'sin_direccion'
+  | 'sin_coordenadas'
+  | 'fuera_de_rango'
+  | 'tecnico_inactivo';
+
+export interface ResultadoCoberturaDirigida {
+  cubre: boolean;
+  motivo: MotivoCoberturaDirigida;
+  distancia_km: number | null;
+  radio_km: number | null;
+}
+
+export function mensajeCoberturaDirigida(resultado: ResultadoCoberturaDirigida) {
+  if (
+    resultado.motivo === 'fuera_de_rango' &&
+    resultado.distancia_km !== null &&
+    resultado.radio_km !== null
+  ) {
+    const formatoKm = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
+    return `El técnico está a ${formatoKm.format(resultado.distancia_km)} km de esa dirección y su radio de cobertura es de ${formatoKm.format(resultado.radio_km)} km. Elige otra dirección o busca otro técnico.`;
+  }
+
+  return 'No se puede verificar que el técnico cubra esa dirección. Elige otra dirección o busca otro técnico.';
+}
+
 @Injectable()
 export class SolicitudesPostulacionesService {
   constructor(
@@ -215,38 +243,37 @@ export class SolicitudesPostulacionesService {
     );
   }
 
-  async validarCoberturaDirigida(
+  async resultadoCoberturaDirigida(
     solicitud: Solicitud,
     tecnicoId: string,
-    perfil: Pick<PerfilTecnico, 'radio_cobertura_km'>,
-  ) {
-    const mensajeNoVerificable = 'No se puede verificar que el técnico cubra esa dirección.';
-    const radioCoberturaKm = perfil.radio_cobertura_km;
+    perfil: Pick<PerfilTecnico, 'radio_cobertura_km'> | null,
+  ): Promise<ResultadoCoberturaDirigida> {
+    const radioCoberturaKm = perfil?.radio_cobertura_km ?? null;
     if (
       typeof radioCoberturaKm !== 'number' ||
       !Number.isFinite(radioCoberturaKm) ||
       radioCoberturaKm <= 0
     ) {
-      throw new BadRequestException(mensajeNoVerificable);
+      return { cubre: false, motivo: 'sin_radio', distancia_km: null, radio_km: null };
     }
 
     const direccion = await this.direccionesRepository.findOne({
       where: { usuario_id: tecnicoId, es_principal: true },
     });
+    if (!direccion) {
+      return { cubre: false, motivo: 'sin_direccion', distancia_km: null, radio_km: null };
+    }
+
     const coordenadasSolicitud = [
       solicitud.direccion_latitud,
       solicitud.direccion_longitud,
     ] as const;
-    const coordenadasTecnico = direccion
-      ? [direccion.latitud, direccion.longitud] as const
-      : null;
+    const coordenadasTecnico = [direccion.latitud, direccion.longitud] as const;
     if (
-      !direccion ||
       !this.coordenadasValidas(coordenadasSolicitud) ||
-      !coordenadasTecnico ||
       !this.coordenadasValidas(coordenadasTecnico)
     ) {
-      throw new BadRequestException(mensajeNoVerificable);
+      return { cubre: false, motivo: 'sin_coordenadas', distancia_km: null, radio_km: null };
     }
 
     const distanciaKm = calcularDistanciaKmPrecisa(
@@ -256,20 +283,23 @@ export class SolicitudesPostulacionesService {
       coordenadasTecnico[1],
     );
     if (!Number.isFinite(distanciaKm)) {
-      throw new BadRequestException(mensajeNoVerificable);
+      return { cubre: false, motivo: 'sin_coordenadas', distancia_km: null, radio_km: null };
     }
     if (distanciaKm > radioCoberturaKm) {
-      const distanciaFormateada = distanciaKm.toLocaleString('es-ES', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      });
-      const radioFormateado = radioCoberturaKm.toLocaleString('es-ES', {
-        maximumFractionDigits: 2,
-      });
-      throw new BadRequestException(
-        `La dirección del servicio está a ${distanciaFormateada} km de la dirección del técnico y supera su radio de cobertura de ${radioFormateado} km.`,
-      );
+      return {
+        cubre: false,
+        motivo: 'fuera_de_rango',
+        distancia_km: distanciaKm,
+        radio_km: radioCoberturaKm,
+      };
     }
+
+    return {
+      cubre: true,
+      motivo: 'ok',
+      distancia_km: distanciaKm,
+      radio_km: radioCoberturaKm,
+    };
   }
 
   private coordenadasValidas(
