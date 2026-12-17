@@ -1,8 +1,29 @@
 import { api } from './api'
 import type { CategoriaServicio } from '../types/categorias'
-import type { PerfilTecnico, PerfilPublico, TarifaTecnico } from '../types/perfil-tecnico'
+import type {
+  ExplorarTecnicosRespuesta,
+  FiltrosExploracionTecnicos,
+  PerfilTecnico,
+  PerfilPublico,
+  TarifaTecnico,
+} from '../types/perfil-tecnico'
+
+function queryExploracion(filtros: FiltrosExploracionTecnicos) {
+  const query = new URLSearchParams()
+  Object.entries(filtros).forEach(([clave, valor]) => {
+    if (valor !== undefined && valor !== null && valor !== '') query.set(clave, String(valor))
+  })
+  return query.toString()
+}
 
 export const perfilTecnicoApi = {
+  explorar(filtros: FiltrosExploracionTecnicos) {
+    const query = queryExploracion(filtros)
+    return api.get<ExplorarTecnicosRespuesta>(
+      `/perfiles-tecnico/explorar${query ? `?${query}` : ''}`,
+    )
+  },
+
   obtener(id: string) {
     return api.get<PerfilTecnico>(`/perfiles-tecnico/${id}`)
   },

@@ -45,6 +45,7 @@ const grupos = computed<GrupoMenu[]>(() => {
   const principal: ItemMenu[] = [{ label: 'Inicio', icon: 'pi pi-home', ruta: '/' }]
   if (hasAnyRole('cliente')) {
     principal.push({ label: 'Mis solicitudes', icon: 'pi pi-list-check', ruta: '/solicitudes' })
+    principal.push({ label: 'Técnicos', icon: 'pi pi-users', ruta: '/directorio' })
   }
   if (hasAnyRole('tecnico')) {
     principal.push({

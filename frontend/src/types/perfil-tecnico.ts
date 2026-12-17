@@ -72,3 +72,41 @@ export interface PerfilPublico {
   calificaciones: CalificacionPublica[]
   total_calificaciones: number
 }
+
+export type OrdenExploracionTecnicos = 'cercania' | 'calificacion' | 'tarifa'
+
+export interface TecnicoExploracion {
+  id: string
+  nombres: string
+  apellidos: string
+  avatar_url: string | null
+  verificado: boolean
+  calificacion_promedio: number
+  total_calificaciones: number
+  total_servicios_completados: number
+  anios_experiencia: number | null
+  radio_cobertura_km: number | null
+  categorias: Array<{ id: string; nombre: string; icono: string | null }>
+  tarifa_desde: number | null
+  distancia_km: number | null
+  cubre: boolean | null
+}
+
+export interface ExplorarTecnicosRespuesta {
+  data: TecnicoExploracion[]
+  total: number
+  page: number
+  limit: number
+}
+
+export interface FiltrosExploracionTecnicos {
+  categoria_id?: string
+  calificacion_min?: number
+  verificado?: boolean
+  q?: string
+  lat?: number
+  lng?: number
+  orden?: OrdenExploracionTecnicos
+  page?: number
+  limit?: number
+}

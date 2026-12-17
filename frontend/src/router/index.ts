@@ -23,6 +23,12 @@ const router = createRouter({
       component: () => import('../views/perfil/TecnicoPerfilPublicoView.vue'),
       meta: { publica: true, permitirSesion: true },
     },
+    {
+      path: '/directorio',
+      name: 'directorio-tecnicos',
+      component: () => import('../views/tecnicos/DirectorioTecnicosView.vue'),
+      meta: { roles: ['cliente'], etiqueta: 'Técnicos' },
+    },
     { path: '/perfil', name: 'perfil', component: () => import('../views/perfil/PerfilTecnicoView.vue'), meta: { roles: ['tecnico'] } },
     { path: '/categorias', name: 'categorias', component: () => import('../views/admin/CategoriasView.vue'), meta: { roles: ['admin'] } },
     { path: '/usuarios', name: 'usuarios', component: () => import('../views/admin/UsuariosView.vue'), meta: { roles: ['admin'] } },
