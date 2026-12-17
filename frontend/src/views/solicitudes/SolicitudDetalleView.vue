@@ -720,7 +720,7 @@ function onPostulacionEnviada() {
                 </div>
                 <div class="flex flex-wrap gap-2">
                   <Button
-                    v-if="solicitud.tecnico"
+                    v-if="esCliente && solicitud.tecnico"
                     label="Ver perfil"
                     icon="pi pi-user"
                     size="small"
