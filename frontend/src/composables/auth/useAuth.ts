@@ -58,7 +58,12 @@ export function useAuth() {
     try {
       const data = await authApi.login(email.trim(), password)
       iniciarSesion(data.access_token, data.user)
-      router.push('/')
+      const redirect = router.currentRoute.value.query.redirect
+      const destino =
+        typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')
+          ? redirect
+          : '/'
+      router.push(destino)
       return true
     } catch (error) {
       errorLogin.value = mensajeErrorLogin(error)

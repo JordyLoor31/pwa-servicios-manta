@@ -7,6 +7,7 @@ const CLAVE_GUIA_SESION = 'configuracion_guiada'
 declare module 'vue-router' {
   interface RouteMeta {
     publica?: boolean
+    permitirSesion?: boolean
     roles?: RolUsuario[]
     etiqueta?: string
   }
@@ -16,6 +17,12 @@ const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', name: 'home', component: () => import('../views/home/HomeView.vue'), meta: { publica: true } },
+    {
+      path: '/tecnico/:id',
+      name: 'tecnico-publico',
+      component: () => import('../views/perfil/TecnicoPerfilPublicoView.vue'),
+      meta: { publica: true, permitirSesion: true },
+    },
     { path: '/perfil', name: 'perfil', component: () => import('../views/perfil/PerfilTecnicoView.vue'), meta: { roles: ['tecnico'] } },
     { path: '/categorias', name: 'categorias', component: () => import('../views/admin/CategoriasView.vue'), meta: { roles: ['admin'] } },
     { path: '/usuarios', name: 'usuarios', component: () => import('../views/admin/UsuariosView.vue'), meta: { roles: ['admin'] } },
@@ -100,7 +107,7 @@ function tieneSesion() {
 router.beforeEach(async (to) => {
   const esPublica = to.meta.publica === true
 
-  if (tieneSesion() && esPublica && to.name !== 'home') {
+  if (tieneSesion() && esPublica && !to.meta.permitirSesion && to.name !== 'home') {
     return { name: 'home' }
   }
   if (!tieneSesion() && !esPublica) {
