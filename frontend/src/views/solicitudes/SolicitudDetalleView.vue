@@ -210,7 +210,9 @@ const eventos = computed<EventoTimeline[]>(() => {
   agregar(
     actual.fecha_solicitud,
     'Solicitud creada',
-    'El cliente publicó la solicitud para recibir propuestas.',
+    esSolicitudDirecta.value && actual.tecnico
+      ? `El cliente envió una solicitud directa a ${actual.tecnico.nombres} ${actual.tecnico.apellidos}.`
+      : 'El cliente publicó la solicitud para recibir propuestas.',
     'pi pi-file-plus',
   )
 
@@ -815,7 +817,10 @@ function onPostulacionEnviada() {
                 class="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-700"
               >
                 <i class="pi pi-hourglass mr-1" />
-                La oferta deja de recibir propuestas el
+                <template v-if="esSolicitudDirecta">
+                  {{ esTecnico ? 'Debes responder antes del' : 'El técnico puede responder hasta el' }}
+                </template>
+                <template v-else>La oferta deja de recibir propuestas el</template>
                 {{ fechaHora(solicitud.fecha_expiracion_oferta) }}.
               </div>
 
