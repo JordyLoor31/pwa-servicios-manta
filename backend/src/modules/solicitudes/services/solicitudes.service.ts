@@ -14,6 +14,7 @@ import { DisponibilidadTecnico } from '../../perfiles-tecnico/entities/disponibi
 import { Usuario, RolUsuario, EstadoUsuario } from '../../usuarios/entities/usuario.entity';
 import { PerfilTecnico } from '../../perfiles-tecnico/entities/perfil-tecnico.entity';
 import { TecnicoCategoria } from '../../perfiles-tecnico/entities/tecnico-categoria.entity';
+import { TarifaTecnico } from '../../perfiles-tecnico/entities/tarifa-tecnico.entity';
 import { CategoriaServicio } from '../../categorias/entities/categoria-servicio.entity';
 import { CrearSolicitudDto } from '../dtos/crear-solicitud.dto';
 import { RechazarSolicitudDto } from '../dtos/rechazar-solicitud.dto';
@@ -50,6 +51,8 @@ export class SolicitudesService {
     private readonly categoriasRepository: Repository<CategoriaServicio>,
     @InjectRepository(TecnicoCategoria)
     private readonly tecnicoCategoriasRepository: Repository<TecnicoCategoria>,
+    @InjectRepository(TarifaTecnico)
+    private readonly tarifasRepository: Repository<TarifaTecnico>,
   ) {}
 
   async crear(clienteId: string, dto: CrearSolicitudDto, idempotencyKey?: string) {
@@ -166,6 +169,16 @@ export class SolicitudesService {
       if (tiposCategoria.length !== 1) {
         throw new BadRequestException(
           'Las solicitudes dirigidas deben incluir un solo tipo de servicio',
+        );
+      }
+      const tarifa = await this.tarifasRepository.findOneBy({
+        tecnico_id: dto.tecnico_id,
+        categoria_id: categoriaId,
+        tipo_servicio: tiposCategoria[0],
+      });
+      if (!tarifa) {
+        throw new BadRequestException(
+          'El técnico seleccionado no tiene una tarifa configurada para el tipo de servicio elegido',
         );
       }
       await this.postulacionesService.validarCobertura(

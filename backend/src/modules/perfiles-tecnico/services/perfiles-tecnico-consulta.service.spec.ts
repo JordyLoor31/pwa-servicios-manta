@@ -6,6 +6,7 @@ import { Usuario } from '../../usuarios/entities/usuario.entity';
 import { ExplorarTecnicosDto, OrdenExplorarTecnicos } from '../dtos/explorar-tecnicos.dto';
 import { PerfilTecnico } from '../entities/perfil-tecnico.entity';
 import { PerfilesTecnicoConsultaService } from './perfiles-tecnico-consulta.service';
+import { abreviarNombreCliente } from './perfiles-tecnico.helpers';
 import { PerfilesTecnicoCategoriasService } from './perfiles-tecnico-categorias.service';
 import { PerfilesTecnicoCertificacionesService } from './perfiles-tecnico-certificaciones.service';
 import { PerfilesTecnicoTarifasService } from './perfiles-tecnico-tarifas.service';
@@ -205,5 +206,14 @@ describe('PerfilesTecnicoConsultaService explorar', () => {
     );
     expect(resultado.page).toBe(1);
     expect(resultado.limit).toBe(12);
+  });
+});
+
+describe('abreviarNombreCliente', () => {
+  it('keeps the first name and only the initial of the surname', () => {
+    expect(abreviarNombreCliente(' María Elena ', 'Paz Zambrano')).toEqual({
+      nombres: 'María',
+      apellidos: 'P.',
+    });
   });
 });

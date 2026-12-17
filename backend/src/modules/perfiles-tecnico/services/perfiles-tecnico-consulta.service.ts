@@ -18,7 +18,7 @@ import { calcularDistanciaKm } from '../../solicitudes/utils/geo';
 import { PerfilesTecnicoCategoriasService } from './perfiles-tecnico-categorias.service';
 import { PerfilesTecnicoCertificacionesService } from './perfiles-tecnico-certificaciones.service';
 import { PerfilesTecnicoTarifasService } from './perfiles-tecnico-tarifas.service';
-import { toDirectorio, toPublic } from './perfiles-tecnico.helpers';
+import { abreviarNombreCliente, toDirectorio, toPublic } from './perfiles-tecnico.helpers';
 
 @Injectable()
 export class PerfilesTecnicoConsultaService {
@@ -437,10 +437,7 @@ export class PerfilesTecnicoConsultaService {
       calificacion: Number(fila.calificacion),
       comentario: fila.comentario,
       fecha_creacion: fila.fecha_creacion,
-      cliente: {
-        nombres: fila.cliente_nombres,
-        apellidos: fila.cliente_apellidos,
-      },
+      cliente: abreviarNombreCliente(fila.cliente_nombres, fila.cliente_apellidos),
     }));
   }
 }

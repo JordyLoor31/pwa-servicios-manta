@@ -75,6 +75,9 @@ function createSolicitudesService() {
   const tecnicoCategoriasRepository = repository({
     findOneBy: asyncMock(),
   });
+  const tarifasRepository = repository<TarifaTecnico>({
+    findOneBy: asyncMock(),
+  });
   const disponibilidadService = { liberarReserva: asyncMock().mockResolvedValue(undefined) };
   const notificacionesService = {
     actualizada: asyncMock().mockResolvedValue(undefined),
@@ -97,6 +100,7 @@ function createSolicitudesService() {
     {} as SolicitudesCalificacionesService,
     categoriasRepository,
     tecnicoCategoriasRepository,
+    tarifasRepository,
   );
   return {
     service,
@@ -106,6 +110,7 @@ function createSolicitudesService() {
     perfilesRepository,
     categoriasRepository,
     tecnicoCategoriasRepository,
+    tarifasRepository,
     notificacionesService,
     consultasService,
     postulacionesService,
@@ -308,6 +313,14 @@ describe('SolicitudesService directed requests', () => {
       tecnico_id: tecnico.id,
       categoria_id: 'categoria-1',
     });
+    mocks.tarifasRepository.findOneBy.mockResolvedValue({
+      tecnico_id: tecnico.id,
+      categoria_id: 'categoria-1',
+      tipo_servicio: 'Reparación',
+      unidad_cobro: 'por_visita',
+      precio: 30,
+      negociable: true,
+    } as TarifaTecnico);
     mocks.categoriasRepository.find.mockResolvedValue([
       { id: 'categoria-1', nombre: 'Plomería' },
     ] as CategoriaServicio[]);
@@ -408,6 +421,16 @@ describe('SolicitudesService directed requests', () => {
         tipos_servicio_por_categoria: { 'categoria-1': ['Reparación', 'Instalación'] },
       }),
     ).rejects.toThrow('Las solicitudes dirigidas deben incluir un solo tipo de servicio');
+    expect(mocks.solicitudesRepository.save).not.toHaveBeenCalled();
+  });
+
+  it('rejects a directed request when the technician has no tariff for the selected type', async () => {
+    const mocks = prepareDirectedCreation();
+    mocks.tarifasRepository.findOneBy.mockResolvedValue(null);
+
+    await expect(mocks.service.crear(cliente.id, directedDto)).rejects.toThrow(
+      'El técnico seleccionado no tiene una tarifa configurada para el tipo de servicio elegido',
+    );
     expect(mocks.solicitudesRepository.save).not.toHaveBeenCalled();
   });
 

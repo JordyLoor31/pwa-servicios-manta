@@ -30,6 +30,15 @@ export function toDirectorio(filas: FilaDirectorio[]) {
   }));
 }
 
+export function abreviarNombreCliente(nombres: string, apellidos: string) {
+  const nombre = nombres.trim().split(/\s+/)[0] ?? '';
+  const apellido = Array.from(apellidos.trim())[0];
+  return {
+    nombres: nombre,
+    apellidos: apellido ? `${apellido.toLocaleUpperCase('es')}.` : '',
+  };
+}
+
 export async function asegurarPerfil(
   perfilesRepository: Repository<PerfilTecnico>,
   usuarioId: string,
