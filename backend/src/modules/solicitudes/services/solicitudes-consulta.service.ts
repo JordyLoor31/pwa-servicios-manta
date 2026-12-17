@@ -1,6 +1,6 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { In, LessThanOrEqual, Repository } from 'typeorm';
 import { Solicitud } from '../entities/solicitud.entity';
 import { PostulacionSolicitud } from '../entities/postulacion-solicitud.entity';
 import { SolicitudCategoria } from '../entities/solicitud-categoria.entity';
@@ -141,6 +141,14 @@ export class SolicitudesConsultaService {
   }
 
   async listarRecibidas(tecnicoId: string, filtros: FiltrosSolicitudes) {
+    await this.solicitudesRepository.update(
+      {
+        tecnico_id: tecnicoId,
+        estado: EstadoSolicitud.PENDIENTE,
+        fecha_expiracion_oferta: LessThanOrEqual(new Date()),
+      },
+      { estado: EstadoSolicitud.EXPIRADA },
+    );
     const resultado = await this.listarConJoin(
       filtros,
       `(

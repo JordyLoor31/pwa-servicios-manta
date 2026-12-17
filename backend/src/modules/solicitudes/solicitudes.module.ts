@@ -11,6 +11,7 @@ import { PerfilTecnico } from '../perfiles-tecnico/entities/perfil-tecnico.entit
 import { DisponibilidadTecnico } from '../perfiles-tecnico/entities/disponibilidad-tecnico.entity';
 import { Direccion } from '../direcciones/entities/direccion.entity';
 import { CategoriaServicio } from '../categorias/entities/categoria-servicio.entity';
+import { TecnicoCategoria } from '../perfiles-tecnico/entities/tecnico-categoria.entity';
 import { SolicitudesController } from './controllers/solicitudes.controller';
 import { SolicitudesService } from './services/solicitudes.service';
 import { SolicitudesDisponibilidadService } from './services/solicitudes-disponibilidad.service';
@@ -36,6 +37,7 @@ import { NotificacionesPushModule } from '../notificaciones-push/notificaciones-
       DisponibilidadTecnico,
       Direccion,
       CategoriaServicio,
+      TecnicoCategoria,
     ]),
     NotificacionesModule,
     NotificacionesPushModule,

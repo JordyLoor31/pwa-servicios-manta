@@ -1,15 +1,15 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { describe, expect, it, jest } from '@jest/globals';
 import { Repository, type ObjectLiteral } from 'typeorm';
 import { SolicitudesService } from './solicitudes.service';
 import { EstadoSolicitud, Solicitud } from '../entities/solicitud.entity';
 import { CalificacionTecnico } from '../entities/calificacion-tecnico.entity';
 import { SolicitudesCalificacionesService } from './solicitudes-calificaciones.service';
-import { RolUsuario } from '../../usuarios/entities/usuario.entity';
+import { EstadoUsuario, RolUsuario } from '../../usuarios/entities/usuario.entity';
 import { PerfilTecnico } from '../../perfiles-tecnico/entities/perfil-tecnico.entity';
 import { SolicitudesPostulacionesService } from './solicitudes-postulaciones.service';
 import { SolicitudesConsultaService } from './solicitudes-consulta.service';
-import { PostulacionSolicitud } from '../entities/postulacion-solicitud.entity';
+import { EstadoPostulacion, PostulacionSolicitud } from '../entities/postulacion-solicitud.entity';
 import { SolicitudCategoria } from '../entities/solicitud-categoria.entity';
 import { TarifaTecnico } from '../../perfiles-tecnico/entities/tarifa-tecnico.entity';
 import { Direccion } from '../../direcciones/entities/direccion.entity';
@@ -55,26 +55,61 @@ function createSolicitudesService() {
     save: asyncMock(),
     update: asyncMock().mockResolvedValue(undefined),
   });
+  const solicitudCategoriasRepository = repository<SolicitudCategoria>({
+    insert: asyncMock().mockResolvedValue(undefined),
+  });
+  const usuariosRepository = repository<Usuario>({
+    find: asyncMock().mockResolvedValue([]),
+    findOneBy: asyncMock(),
+  });
   const perfilesRepository = repository<PerfilTecnico>({
+    findOneBy: asyncMock(),
     increment: asyncMock().mockResolvedValue(undefined),
   });
+  const categoriasRepository = repository<CategoriaServicio>({
+    find: asyncMock().mockResolvedValue([]),
+    findOneBy: asyncMock(),
+    save: asyncMock(),
+    create: jest.fn((value) => value),
+  });
+  const tecnicoCategoriasRepository = repository({
+    findOneBy: asyncMock(),
+  });
   const disponibilidadService = { liberarReserva: asyncMock().mockResolvedValue(undefined) };
-  const notificacionesService = { actualizada: asyncMock().mockResolvedValue(undefined) };
+  const notificacionesService = {
+    actualizada: asyncMock().mockResolvedValue(undefined),
+    nueva: asyncMock().mockResolvedValue(undefined),
+  };
   const consultasService = { detalle: asyncMock().mockResolvedValue({}) };
+  const postulacionesService = {
+    validarCobertura: asyncMock().mockResolvedValue(undefined),
+  };
   const service = new SolicitudesService(
     solicitudesRepository,
-    repository<SolicitudCategoria>(),
-    repository<Usuario>({ find: asyncMock().mockResolvedValue([]) }),
+    solicitudCategoriasRepository,
+    usuariosRepository,
     perfilesRepository,
     repository<DisponibilidadTecnico>(),
     disponibilidadService as unknown as SolicitudesDisponibilidadService,
     notificacionesService as unknown as SolicitudesNotificacionesService,
     consultasService as unknown as SolicitudesConsultaService,
-    {} as SolicitudesPostulacionesService,
+    postulacionesService as unknown as SolicitudesPostulacionesService,
     {} as SolicitudesCalificacionesService,
-    repository<CategoriaServicio>(),
+    categoriasRepository,
+    tecnicoCategoriasRepository,
   );
-  return { service, solicitudesRepository, perfilesRepository };
+  return {
+    service,
+    solicitudesRepository,
+    solicitudCategoriasRepository,
+    usuariosRepository,
+    perfilesRepository,
+    categoriasRepository,
+    tecnicoCategoriasRepository,
+    notificacionesService,
+    consultasService,
+    postulacionesService,
+  };
 }
 
 describe('SolicitudesService confirmation code', () => {
@@ -260,6 +295,152 @@ describe('SolicitudesService idempotency', () => {
   });
 });
 
+describe('SolicitudesService directed requests', () => {
+  function prepareDirectedCreation() {
+    const mocks = createSolicitudesService();
+    mocks.usuariosRepository.findOneBy.mockResolvedValue({
+      id: tecnico.id,
+      rol: RolUsuario.TECNICO,
+      estado: EstadoUsuario.ACTIVO,
+    } as Usuario);
+    mocks.perfilesRepository.findOneBy.mockResolvedValue({ usuario_id: tecnico.id } as PerfilTecnico);
+    mocks.tecnicoCategoriasRepository.findOneBy.mockResolvedValue({
+      tecnico_id: tecnico.id,
+      categoria_id: 'categoria-1',
+    });
+    mocks.categoriasRepository.find.mockResolvedValue([
+      { id: 'categoria-1', nombre: 'Plomería' },
+    ] as CategoriaServicio[]);
+    mocks.solicitudesRepository.save.mockResolvedValue(
+      solicitudConCodigo({
+        estado: EstadoSolicitud.PENDIENTE,
+        fecha_expiracion_oferta: null,
+        duracion_oferta_minutos: null,
+      }),
+    );
+    return mocks;
+  }
+
+  const directedDto = {
+    tecnico_id: tecnico.id,
+    descripcion: 'Reparación de una fuga en la cocina',
+    categoria_ids: ['categoria-1'],
+    tipos_servicio: ['Reparación'],
+    tipos_servicio_por_categoria: { 'categoria-1': ['Reparación'] },
+    duracion_oferta_minutos: 180,
+    direccion_latitud: -0.95,
+    direccion_longitud: -80.73,
+  };
+
+  it('creates a valid directed request with expiry and notifies only the recipient', async () => {
+    const mocks = prepareDirectedCreation();
+
+    await mocks.service.crear(cliente.id, directedDto);
+
+    expect(mocks.solicitudesRepository.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tecnico_id: tecnico.id,
+        duracion_oferta_minutos: 180,
+        fecha_expiracion_oferta: expect.any(Date),
+      }),
+    );
+    expect(mocks.postulacionesService.validarCobertura).toHaveBeenCalledWith(
+      expect.objectContaining({
+        direccion_latitud: directedDto.direccion_latitud,
+        direccion_longitud: directedDto.direccion_longitud,
+      }),
+      tecnico.id,
+    );
+    expect(mocks.notificacionesService.nueva).toHaveBeenCalledTimes(1);
+    expect(mocks.notificacionesService.nueva).toHaveBeenCalledWith(tecnico.id, {});
+  });
+
+  it('rejects a directed request to an inactive technician', async () => {
+    const mocks = prepareDirectedCreation();
+    mocks.usuariosRepository.findOneBy.mockResolvedValue({
+      id: tecnico.id,
+      rol: RolUsuario.TECNICO,
+      estado: EstadoUsuario.INACTIVO,
+    } as Usuario);
+
+    await expect(mocks.service.crear(cliente.id, directedDto)).rejects.toThrow(
+      'El técnico seleccionado no está activo',
+    );
+  });
+
+  it('rejects a technician that does not offer the requested category', async () => {
+    const mocks = prepareDirectedCreation();
+    mocks.tecnicoCategoriasRepository.findOneBy.mockResolvedValue(null);
+
+    await expect(mocks.service.crear(cliente.id, directedDto)).rejects.toThrow(
+      'El técnico seleccionado no ofrece la categoría solicitada',
+    );
+  });
+
+  it('rejects a directed request outside the technician coverage radius', async () => {
+    const mocks = prepareDirectedCreation();
+    mocks.postulacionesService.validarCobertura.mockRejectedValue(
+      new BadRequestException('La ubicación supera el radio de cobertura'),
+    );
+
+    await expect(mocks.service.crear(cliente.id, directedDto)).rejects.toThrow(
+      'La ubicación supera el radio de cobertura',
+    );
+    expect(mocks.solicitudesRepository.save).not.toHaveBeenCalled();
+  });
+
+  it('rejects self-assignment', async () => {
+    const mocks = prepareDirectedCreation();
+
+    await expect(mocks.service.crear(tecnico.id, directedDto)).rejects.toThrow(
+      'No puedes solicitar un servicio a tu propio perfil',
+    );
+    expect(mocks.usuariosRepository.findOneBy).not.toHaveBeenCalled();
+  });
+
+  it('requires exactly one service type for a directed request', async () => {
+    const mocks = prepareDirectedCreation();
+
+    await expect(
+      mocks.service.crear(cliente.id, {
+        ...directedDto,
+        tipos_servicio: ['Reparación', 'Instalación'],
+        tipos_servicio_por_categoria: { 'categoria-1': ['Reparación', 'Instalación'] },
+      }),
+    ).rejects.toThrow('Las solicitudes dirigidas deben incluir un solo tipo de servicio');
+    expect(mocks.solicitudesRepository.save).not.toHaveBeenCalled();
+  });
+
+  it('allows the recipient to reject a directed request and notifies the client', async () => {
+    const mocks = prepareDirectedCreation();
+    mocks.solicitudesRepository.findOneBy.mockResolvedValue(
+      solicitudConCodigo({
+        cliente_id: cliente.id,
+        tecnico_id: tecnico.id,
+        estado: EstadoSolicitud.PENDIENTE,
+      }),
+    );
+
+    await mocks.service.rechazar(
+      'solicitud-1',
+      { motivo_rechazo: 'No puedo atender en esa fecha' },
+      tecnico,
+    );
+
+    expect(mocks.solicitudesRepository.update).toHaveBeenCalledWith(
+      'solicitud-1',
+      expect.objectContaining({ estado: EstadoSolicitud.RECHAZADA }),
+    );
+    expect(mocks.notificacionesService.actualizada).toHaveBeenCalledWith(
+      cliente.id,
+      {},
+      'Solicitud rechazada',
+      expect.any(String),
+      '/solicitudes',
+    );
+  });
+});
+
 describe('SolicitudesCalificacionesService', () => {
   it('requires a completed service', async () => {
     const solicitudesRepository = repository<Solicitud>({
@@ -302,6 +483,164 @@ describe('SolicitudesCalificacionesService', () => {
 });
 
 describe('SolicitudesPostulacionesService', () => {
+  function createDirectedService(solicitudOverrides: Partial<Solicitud> = {}) {
+    const solicitud = solicitudConCodigo({
+      cliente_id: cliente.id,
+      tecnico_id: tecnico.id,
+      estado: EstadoSolicitud.PENDIENTE,
+      fecha_expiracion_oferta: new Date(Date.now() + 60_000),
+      tipos_servicio: ['Reparación'],
+      tipos_servicio_por_categoria: { 'categoria-1': ['Reparación'] },
+      ...solicitudOverrides,
+    });
+    const solicitudesRepository = repository<Solicitud>({
+      findOneBy: asyncMock().mockResolvedValue(solicitud),
+      update: asyncMock().mockResolvedValue(undefined),
+    });
+    const postulacionesRepository = repository<PostulacionSolicitud>({
+      findOneBy: asyncMock().mockResolvedValue(null),
+      save: asyncMock(),
+      update: asyncMock().mockResolvedValue(undefined),
+    });
+    const solicitudCategoriasRepository = repository<SolicitudCategoria>({
+      find: asyncMock().mockResolvedValue([{ categoria_id: 'categoria-1' }]),
+    });
+    const tarifasRepository = repository<TarifaTecnico>({
+      findOneBy: asyncMock().mockResolvedValue({
+        tecnico_id: tecnico.id,
+        categoria_id: 'categoria-1',
+        tipo_servicio: 'Reparación',
+        unidad_cobro: 'por_visita',
+        precio: 75,
+        negociable: true,
+      }),
+    });
+    const transactionSolicitudRepository = { update: asyncMock().mockResolvedValue(undefined) };
+    const transactionPostulacionRepository = {
+      save: asyncMock().mockResolvedValue({ id: 'postulacion-1' }),
+      update: asyncMock().mockResolvedValue(undefined),
+    };
+    const manager = {
+      getRepository: jest.fn((entity) =>
+        entity === Solicitud ? transactionSolicitudRepository : transactionPostulacionRepository,
+      ),
+    };
+    const dataSource = { transaction: asyncMock() };
+    dataSource.transaction.mockImplementation(async (callback) => callback(manager));
+    const consultasService = { detalle: asyncMock().mockResolvedValue({ id: 'solicitud-1' }) };
+    const notificacionesService = { actualizada: asyncMock().mockResolvedValue(undefined) };
+    const service = new SolicitudesPostulacionesService(
+      solicitudesRepository,
+      postulacionesRepository,
+      solicitudCategoriasRepository,
+      tarifasRepository,
+      repository<PerfilTecnico>(),
+      repository<Direccion>(),
+      dataSource as never,
+      consultasService as unknown as SolicitudesConsultaService,
+      notificacionesService as unknown as SolicitudesNotificacionesService,
+    );
+    return {
+      service,
+      solicitud,
+      solicitudesRepository,
+      postulacionesRepository,
+      solicitudCategoriasRepository,
+      tarifasRepository,
+      transactionSolicitudRepository,
+      transactionPostulacionRepository,
+      dataSource,
+      notificacionesService,
+    };
+  }
+
+  it('accepts a directed request as its recipient using the exact service tariff', async () => {
+    const mocks = createDirectedService();
+
+    await mocks.service.aceptarSolicitudDirigida('solicitud-1', tecnico);
+
+    expect(mocks.tarifasRepository.findOneBy).toHaveBeenCalledWith({
+      tecnico_id: tecnico.id,
+      categoria_id: 'categoria-1',
+      tipo_servicio: 'Reparación',
+    });
+    expect(mocks.transactionPostulacionRepository.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tipo_servicio: 'Reparación',
+        precio: 75,
+        estado: EstadoPostulacion.PENDIENTE,
+      }),
+    );
+    expect(mocks.transactionSolicitudRepository.update).toHaveBeenCalledWith(
+      'solicitud-1',
+      expect.objectContaining({
+        estado: EstadoSolicitud.ACEPTADA,
+        tecnico_id: tecnico.id,
+        fecha_aceptacion: expect.any(Date),
+        fecha_expiracion_oferta: null,
+      }),
+    );
+    expect(mocks.transactionPostulacionRepository.update).toHaveBeenCalledTimes(2);
+    expect(mocks.notificacionesService.actualizada).toHaveBeenCalledWith(
+      cliente.id,
+      { id: 'solicitud-1' },
+      'Solicitud aceptada',
+      'El técnico aceptó tu solicitud dirigida.',
+      '/solicitudes',
+    );
+  });
+
+  it('does not allow another technician to accept a directed request', async () => {
+    const mocks = createDirectedService();
+
+    await expect(
+      mocks.service.aceptarSolicitudDirigida('solicitud-1', {
+        ...tecnico,
+        id: 'tecnico-otro',
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(mocks.dataSource.transaction).not.toHaveBeenCalled();
+  });
+
+  it('marks a directed request expired instead of accepting it after its deadline', async () => {
+    const mocks = createDirectedService({
+      fecha_expiracion_oferta: new Date(Date.now() - 1),
+    });
+
+    await expect(mocks.service.aceptarSolicitudDirigida('solicitud-1', tecnico)).rejects.toThrow(
+      'La solicitud dirigida ya expiró',
+    );
+    expect(mocks.solicitudesRepository.update).toHaveBeenCalledWith('solicitud-1', {
+      estado: EstadoSolicitud.EXPIRADA,
+    });
+    expect(mocks.dataSource.transaction).not.toHaveBeenCalled();
+  });
+
+  it('rejects postulating to a directed request addressed to a different technician', async () => {
+    const mocks = createDirectedService();
+
+    await expect(
+      mocks.service.postular('solicitud-1', {} as CrearPostulacionDto, {
+        ...tecnico,
+        id: 'tecnico-otro',
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('does not accept a postulation from a different technician on a directed request', async () => {
+    const mocks = createDirectedService();
+    mocks.postulacionesRepository.findOneBy.mockResolvedValue({
+      id: 'postulacion-otro',
+      tecnico_id: 'tecnico-otro',
+      estado: EstadoPostulacion.PENDIENTE,
+    } as PostulacionSolicitud);
+
+    await expect(
+      mocks.service.aceptarPostulacion('solicitud-1', 'postulacion-otro', cliente),
+    ).rejects.toThrow('No puedes aceptar la postulación de un técnico distinto al destinatario');
+    expect(mocks.dataSource.transaction).not.toHaveBeenCalled();
+  });
+
   it('rejects a technician outside the coverage radius', async () => {
     const solicitudesRepository = repository<Solicitud>({
       findOneBy: asyncMock().mockResolvedValue(

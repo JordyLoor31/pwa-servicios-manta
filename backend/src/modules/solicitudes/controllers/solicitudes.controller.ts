@@ -115,6 +115,15 @@ export class SolicitudesController {
     return this.solicitudesService.postular(id, dto, user);
   }
 
+  @Roles(RolUsuario.TECNICO)
+  @Patch(':id/aceptar')
+  aceptarSolicitudDirigida(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.solicitudesService.aceptarSolicitudDirigida(id, user);
+  }
+
   @Roles(RolUsuario.CLIENTE)
   @Patch(':id/postulaciones/:postulacionId/aceptar')
   aceptarPostulacion(

@@ -48,6 +48,8 @@ export class SolicitudesService {
     private readonly calificacionesService: SolicitudesCalificacionesService,
     @InjectRepository(CategoriaServicio)
     private readonly categoriasRepository: Repository<CategoriaServicio>,
+    @InjectRepository(TecnicoCategoria)
+    private readonly tecnicoCategoriasRepository: Repository<TecnicoCategoria>,
   ) {}
 
   async crear(clienteId: string, dto: CrearSolicitudDto, idempotencyKey?: string) {
@@ -138,15 +140,41 @@ export class SolicitudesService {
       }
       const tecnico = await this.usuariosRepository.findOneBy({ id: dto.tecnico_id });
       if (!tecnico) {
-        throw new NotFoundException('El tǸcnico seleccionado no existe');
+        throw new NotFoundException('El técnico seleccionado no existe');
       }
       if (tecnico.rol !== RolUsuario.TECNICO) {
-        throw new BadRequestException('El usuario seleccionado no es un tǸcnico');
+        throw new BadRequestException('El usuario seleccionado no es un técnico');
+      }
+      if (tecnico.estado !== EstadoUsuario.ACTIVO) {
+        throw new BadRequestException('El técnico seleccionado no está activo');
       }
       const perfil = await this.perfilesRepository.findOneBy({ usuario_id: dto.tecnico_id });
       if (!perfil) {
-        throw new BadRequestException('El tǸcnico aǧn no ha completado su perfil');
+        throw new BadRequestException('El técnico aún no ha completado su perfil');
       }
+      const categoriaId = categoriaIds[0];
+      const ofreceCategoria = await this.tecnicoCategoriasRepository.findOneBy({
+        tecnico_id: dto.tecnico_id,
+        categoria_id: categoriaId,
+      });
+      if (!ofreceCategoria) {
+        throw new BadRequestException('El técnico seleccionado no ofrece la categoría solicitada');
+      }
+      const tiposCategoria = tiposPorCategoria[categoriaId]?.length
+        ? tiposPorCategoria[categoriaId]
+        : [...new Set(dto.tipos_servicio.map((tipo) => tipo.trim()).filter(Boolean))];
+      if (tiposCategoria.length !== 1) {
+        throw new BadRequestException(
+          'Las solicitudes dirigidas deben incluir un solo tipo de servicio',
+        );
+      }
+      await this.postulacionesService.validarCobertura(
+        {
+          direccion_latitud: dto.direccion_latitud ?? null,
+          direccion_longitud: dto.direccion_longitud ?? null,
+        } as Solicitud,
+        dto.tecnico_id,
+      );
     }
     const ahora = new Date();
     if (dto.fecha_propuesta && dto.hora_propuesta) {
@@ -178,8 +206,8 @@ export class SolicitudesService {
         fecha_propuesta: dto.fecha_propuesta || null,
         hora_propuesta: dto.hora_propuesta || null,
         estado: EstadoSolicitud.PENDIENTE,
-        duracion_oferta_minutos: dto.tecnico_id ? null : duracionOfertaMinutos,
-        fecha_expiracion_oferta: dto.tecnico_id ? null : expiracionOferta,
+        duracion_oferta_minutos: duracionOfertaMinutos,
+        fecha_expiracion_oferta: expiracionOferta,
       });
     } catch (error) {
       if ((error as { code?: string }).code !== '23505' || !clave) throw error;
@@ -202,35 +230,36 @@ export class SolicitudesService {
       id: clienteId,
       rol: RolUsuario.CLIENTE,
     } as AuthenticatedUser);
-    const dia = dto.fecha_propuesta
-      ? new Date(`${dto.fecha_propuesta}T12:00:00`).getDay()
-      : new Date().getDay();
-    const consultaTecnicos = this.usuariosRepository
-      .createQueryBuilder('u')
-      .innerJoin(PerfilTecnico, 'p', 'p.usuario_id = u.id')
-      .innerJoin(
-        DisponibilidadTecnico,
-        'd',
-        'd.tecnico_id = u.id AND d.dia_semana = :dia',
-        { dia },
-      )
-      .where('u.rol = :rol', { rol: RolUsuario.TECNICO })
-      .andWhere('u.estado = :estado', { estado: EstadoUsuario.ACTIVO })
-      .select('u.id AS id')
-      .distinct(true);
-
-    if (categoriaIds.length > 0) {
-      consultaTecnicos
-        .innerJoin(TecnicoCategoria, 'tc', 'tc.tecnico_id = u.id')
-        .andWhere('tc.categoria_id IN (:...categoriaIds)', { categoriaIds });
-    }
-
-    const tecnicosDisponibles = await consultaTecnicos.getRawMany<{ id: string }>();
-    await Promise.all(
-      tecnicosDisponibles.map((tecnico) => this.notificacionesService.nueva(tecnico.id, vista)),
-    );
-    if (dto.tecnico_id && !tecnicosDisponibles.some((t) => t.id === dto.tecnico_id)) {
+    if (dto.tecnico_id) {
       await this.notificacionesService.nueva(dto.tecnico_id, vista);
+    } else {
+      const dia = dto.fecha_propuesta
+        ? new Date(`${dto.fecha_propuesta}T12:00:00`).getDay()
+        : new Date().getDay();
+      const consultaTecnicos = this.usuariosRepository
+        .createQueryBuilder('u')
+        .innerJoin(PerfilTecnico, 'p', 'p.usuario_id = u.id')
+        .innerJoin(
+          DisponibilidadTecnico,
+          'd',
+          'd.tecnico_id = u.id AND d.dia_semana = :dia',
+          { dia },
+        )
+        .where('u.rol = :rol', { rol: RolUsuario.TECNICO })
+        .andWhere('u.estado = :estado', { estado: EstadoUsuario.ACTIVO })
+        .select('u.id AS id')
+        .distinct(true);
+
+      if (categoriaIds.length > 0) {
+        consultaTecnicos
+          .innerJoin(TecnicoCategoria, 'tc', 'tc.tecnico_id = u.id')
+          .andWhere('tc.categoria_id IN (:...categoriaIds)', { categoriaIds });
+      }
+
+      const tecnicosDisponibles = await consultaTecnicos.getRawMany<{ id: string }>();
+      await Promise.all(
+        tecnicosDisponibles.map((tecnico) => this.notificacionesService.nueva(tecnico.id, vista)),
+      );
     }
 
     return vista;
@@ -246,6 +275,10 @@ export class SolicitudesService {
 
   async aceptarPostulacion(id: string, postulacionId: string, user: AuthenticatedUser) {
     return this.postulacionesService.aceptarPostulacion(id, postulacionId, user);
+  }
+
+  async aceptarSolicitudDirigida(id: string, user: AuthenticatedUser) {
+    return this.postulacionesService.aceptarSolicitudDirigida(id, user);
   }
 
   async rechazarPostulacion(id: string, postulacionId: string, user: AuthenticatedUser) {

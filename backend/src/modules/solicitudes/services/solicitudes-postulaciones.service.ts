@@ -1,6 +1,11 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, In, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import { EstadoSolicitud, Solicitud } from '../entities/solicitud.entity';
 import { EstadoPostulacion, PostulacionSolicitud } from '../entities/postulacion-solicitud.entity';
 import { SolicitudCategoria } from '../entities/solicitud-categoria.entity';
@@ -43,6 +48,9 @@ export class SolicitudesPostulacionesService {
       await this.solicitudesRepository.update(id, { estado: EstadoSolicitud.EXPIRADA });
       throw new BadRequestException('La oferta ya expiró');
     }
+    if (solicitud.tecnico_id && solicitud.tecnico_id !== user.id) {
+      throw new ForbiddenException('Esta solicitud está dirigida a otro técnico');
+    }
     if (solicitud.cliente_id === user.id) {
       throw new BadRequestException('No puedes postularte a tu propia oferta');
     }
@@ -50,7 +58,7 @@ export class SolicitudesPostulacionesService {
     if (existente) {
       throw new BadRequestException('Ya enviaste una postulación para esta oferta');
     }
-    await this.asegurarCobertura(solicitud, user.id);
+    await this.validarCobertura(solicitud, user.id);
     const tarifa = await this.obtenerTarifaPerfil(id, user.id, dto.tarifa_id);
     const postulacion = await this.postulacionesRepository.save({
       solicitud_id: id,
@@ -85,21 +93,11 @@ export class SolicitudesPostulacionesService {
     if (!postulacion || postulacion.estado !== EstadoPostulacion.PENDIENTE) {
       throw new NotFoundException('Postulación no disponible');
     }
+    if (solicitud.tecnico_id && solicitud.tecnico_id !== postulacion.tecnico_id) {
+      throw new BadRequestException('No puedes aceptar la postulación de un técnico distinto al destinatario');
+    }
     await this.dataSource.transaction(async (manager) => {
-      await manager.getRepository(Solicitud).update(id, {
-        estado: EstadoSolicitud.ACEPTADA,
-        tecnico_id: postulacion.tecnico_id,
-        fecha_aceptacion: new Date(),
-        fecha_expiracion_oferta: null,
-      });
-      await manager.getRepository(PostulacionSolicitud).update(
-        { solicitud_id: id, id: postulacionId },
-        { estado: EstadoPostulacion.ACEPTADA },
-      );
-      await manager.getRepository(PostulacionSolicitud).update(
-        { solicitud_id: id, estado: EstadoPostulacion.PENDIENTE },
-        { estado: EstadoPostulacion.RECHAZADA },
-      );
+      await this.aplicarAceptacion(manager, id, postulacionId, postulacion.tecnico_id);
     });
     const vista = await this.consultasService.detalle(id, user);
     await this.notificacionesService.actualizada(
@@ -110,6 +108,77 @@ export class SolicitudesPostulacionesService {
       '/solicitudes/recibidas',
     );
     return vista;
+  }
+
+  async aceptarSolicitudDirigida(id: string, user: AuthenticatedUser) {
+    const solicitud = await this.solicitudesRepository.findOneBy({ id });
+    if (!solicitud) throw new NotFoundException('Solicitud no encontrada');
+    if (!solicitud.tecnico_id || solicitud.tecnico_id !== user.id) {
+      throw new ForbiddenException('Solo el técnico destinatario puede aceptar esta solicitud');
+    }
+    this.verEstado(solicitud, [EstadoSolicitud.PENDIENTE], 'La solicitud ya no está pendiente');
+    if (solicitud.fecha_expiracion_oferta && solicitud.fecha_expiracion_oferta.getTime() <= Date.now()) {
+      await this.solicitudesRepository.update(id, { estado: EstadoSolicitud.EXPIRADA });
+      throw new BadRequestException('La solicitud dirigida ya expiró');
+    }
+
+    const categorias = await this.solicitudCategoriasRepository.find({
+      where: { solicitud_id: id },
+    });
+    if (categorias.length !== 1) {
+      throw new BadRequestException('La solicitud dirigida debe tener una sola categoría');
+    }
+    const categoriaId = categorias[0].categoria_id;
+    const tiposCategoria = solicitud.tipos_servicio_por_categoria?.[categoriaId] ?? [];
+    const tipos = [...new Set(
+      (tiposCategoria.length > 0 ? tiposCategoria : solicitud.tipos_servicio ?? [])
+        .map((tipo) => tipo.trim())
+        .filter(Boolean),
+    )];
+    if (tipos.length !== 1) {
+      throw new BadRequestException(
+        'La solicitud dirigida debe tener un solo tipo de servicio para seleccionar la tarifa',
+      );
+    }
+    const tarifa = await this.tarifasRepository.findOneBy({
+      tecnico_id: user.id,
+      categoria_id: categoriaId,
+      tipo_servicio: tipos[0],
+    });
+    if (!tarifa) {
+      throw new BadRequestException(
+        'No tienes una tarifa configurada para el tipo de servicio solicitado. Actualiza tus tarifas en tu perfil.',
+      );
+    }
+
+    await this.dataSource.transaction(async (manager) => {
+      const postulacion = await manager.getRepository(PostulacionSolicitud).save({
+        solicitud_id: id,
+        tecnico_id: user.id,
+        unidad_cobro: tarifa.unidad_cobro,
+        precio: tarifa.precio,
+        tipo_servicio: tarifa.tipo_servicio,
+        categoria_id: tarifa.categoria_id,
+        negociable: tarifa.negociable,
+        mensaje: null,
+        estado: EstadoPostulacion.PENDIENTE,
+      });
+      await this.aplicarAceptacion(manager, id, postulacion.id, user.id);
+    });
+
+    const vistaTecnico = await this.consultasService.detalle(id, user);
+    const vistaCliente = await this.consultasService.detalle(id, {
+      id: solicitud.cliente_id,
+      rol: RolUsuario.CLIENTE,
+    } as AuthenticatedUser);
+    await this.notificacionesService.actualizada(
+      solicitud.cliente_id,
+      vistaCliente,
+      'Solicitud aceptada',
+      'El técnico aceptó tu solicitud dirigida.',
+      '/solicitudes',
+    );
+    return vistaTecnico;
   }
 
   async rechazarPostulacion(id: string, postulacionId: string, user: AuthenticatedUser) {
@@ -123,7 +192,7 @@ export class SolicitudesPostulacionesService {
     return { ok: true };
   }
 
-  private async asegurarCobertura(solicitud: Solicitud, tecnicoId: string) {
+  async validarCobertura(solicitud: Solicitud, tecnicoId: string) {
     const perfil = await this.perfilesRepository.findOneBy({ usuario_id: tecnicoId });
     const radioCoberturaKm = perfil?.radio_cobertura_km ?? null;
     if (radioCoberturaKm == null) return;
@@ -143,6 +212,28 @@ export class SolicitudesPostulacionesService {
 
     throw new BadRequestException(
       `La ubicación del cliente está a ${distanciaKm.toFixed(2)} km de tu dirección y supera tu radio de cobertura de ${radioCoberturaKm} km.`,
+    );
+  }
+
+  private async aplicarAceptacion(
+    manager: EntityManager,
+    solicitudId: string,
+    postulacionId: string,
+    tecnicoId: string,
+  ) {
+    await manager.getRepository(Solicitud).update(solicitudId, {
+      estado: EstadoSolicitud.ACEPTADA,
+      tecnico_id: tecnicoId,
+      fecha_aceptacion: new Date(),
+      fecha_expiracion_oferta: null,
+    });
+    await manager.getRepository(PostulacionSolicitud).update(
+      { solicitud_id: solicitudId, id: postulacionId },
+      { estado: EstadoPostulacion.ACEPTADA },
+    );
+    await manager.getRepository(PostulacionSolicitud).update(
+      { solicitud_id: solicitudId, estado: EstadoPostulacion.PENDIENTE },
+      { estado: EstadoPostulacion.RECHAZADA },
     );
   }
 
