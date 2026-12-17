@@ -12,7 +12,12 @@ import { useRequiereConfiguracion } from '../../composables/auth/useOnboarding'
 import CalificarServicioDialog from '../../components/solicitudes/CalificarServicioDialog.vue'
 import { useSolicitudes } from '../../composables/solicitudes/useSolicitudes'
 import type { EstadoSolicitud, Solicitud } from '../../types/solicitudes'
-import { estadoSeveridad, estadoLabel, formatearPropuestaLlegada } from '../../utils/solicitudes'
+import {
+  estadoSeveridad,
+  estadoLabel,
+  esSolicitudDirectaIdentificable,
+  formatearPropuestaLlegada,
+} from '../../utils/solicitudes'
 import { useSolicitudEvents } from '../../composables/solicitudes/useSolicitudEvents'
 
 const router = useRouter()
@@ -141,6 +146,18 @@ useSolicitudEvents({ actualizada: () => void cargar() })
                 <Tag
                   :value="estadoLabel((item as Solicitud).estado)"
                   :severity="estadoSeveridad((item as Solicitud).estado)"
+                />
+                <Tag
+                  v-if="esSolicitudDirectaIdentificable(item as Solicitud)"
+                  value="Solicitud directa"
+                  icon="pi pi-send"
+                  severity="info"
+                />
+                <Tag
+                  v-else-if="(item as Solicitud).tecnico"
+                  value="Técnico asignado"
+                  icon="pi pi-user"
+                  severity="secondary"
                 />
               </div>
               <div class="flex flex-wrap gap-2">

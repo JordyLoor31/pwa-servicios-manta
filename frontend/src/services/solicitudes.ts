@@ -65,6 +65,10 @@ export const solicitudesApi = {
     return api.patch<Solicitud>(`/solicitudes/${id}/postulaciones/${postulacionId}/aceptar`, {})
   },
 
+  aceptarSolicitudDirigida(id: string) {
+    return api.patch<Solicitud>(`/solicitudes/${id}/aceptar`, {})
+  },
+
   rechazarPostulacion(id: string, postulacionId: string) {
     return api.patch(`/solicitudes/${id}/postulaciones/${postulacionId}/rechazar`, {})
   },

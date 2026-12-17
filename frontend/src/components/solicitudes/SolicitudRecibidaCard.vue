@@ -1,18 +1,55 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
 import Button from 'primevue/button'
 import Tag from 'primevue/tag'
 import type { Solicitud } from '../../types/solicitudes'
-import { estadoSeveridad, estadoLabel, formatearPropuestaLlegada } from '../../utils/solicitudes'
+import {
+  estadoSeveridad,
+  estadoLabel,
+  formatearPropuestaLlegada,
+  esSolicitudDirectaIdentificable,
+  ofertaExpirada,
+  tiempoRestanteOferta,
+} from '../../utils/solicitudes'
 import { urlOpenStreetMap } from '../../utils/openStreetMap'
 
-const props = defineProps<{ solicitud: Solicitud }>()
+const props = defineProps<{
+  solicitud: Solicitud
+  ahora: number
+  tarifaDirecta?: {
+    tipo_servicio: string
+    precio: number
+    unidad_cobro: 'por_hora' | 'por_servicio' | 'por_visita'
+  } | null
+  cargandoTarifa?: boolean
+}>()
 
 const emit = defineEmits<{
   postular: []
+  aceptar: []
   completar: []
   rechazar: []
   verDetalle: []
 }>()
+
+const esSolicitudDirecta = computed(() => esSolicitudDirectaIdentificable(props.solicitud))
+const esPendienteDirecta = computed(
+  () => esSolicitudDirecta.value && props.solicitud.estado === 'pendiente',
+)
+const plazoVencido = computed(() =>
+  ofertaExpirada(props.solicitud.fecha_expiracion_oferta, props.ahora),
+)
+
+function moneda(valor: number) {
+  return new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' }).format(valor)
+}
+
+function unidadCobro(unidad: string) {
+  if (unidad === 'por_hora') return 'por hora'
+  if (unidad === 'por_servicio') return 'por servicio'
+  return 'por visita'
+}
 
 </script>
 
@@ -24,8 +61,17 @@ const emit = defineEmits<{
         {{ solicitud.cliente.nombres }} {{ solicitud.cliente.apellidos }}
       </span>
       <Tag :value="estadoLabel(solicitud.estado)" :severity="estadoSeveridad(solicitud.estado)" />
+      <Tag v-if="esSolicitudDirecta" value="Solicitud directa" icon="pi pi-send" severity="info" />
     </div>
     <div class="flex gap-2">
+      <Button
+        v-if="esPendienteDirecta"
+        label="Aceptar solicitud"
+        icon="pi pi-check"
+        size="small"
+        :disabled="plazoVencido || cargandoTarifa || !tarifaDirecta"
+        @click="emit('aceptar')"
+      />
       <Button
         v-if="solicitud.estado === 'pendiente' && !solicitud.tecnico && !solicitud.postulado_por_mi"
         label="Postular a este trabajo"
@@ -51,7 +97,7 @@ const emit = defineEmits<{
         @click="emit('completar')"
       />
       <Button
-        v-if="solicitud.estado === 'pendiente' && solicitud.tecnico"
+        v-if="esPendienteDirecta"
         label="Rechazar"
         icon="pi pi-times"
         severity="warn"
@@ -68,6 +114,26 @@ const emit = defineEmits<{
         @click="emit('verDetalle')"
       />
     </div>
+  </div>
+  <div v-if="esSolicitudDirecta" class="mt-3 rounded-lg border border-pacific/10 bg-pacific/5 p-3 text-sm">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <span class="font-medium text-ink">
+        <i class="pi pi-hourglass mr-1" aria-hidden="true" />
+        Tiempo restante para responder:
+        {{ tiempoRestanteOferta(solicitud.fecha_expiracion_oferta, props.ahora) }}
+      </span>
+      <span v-if="tarifaDirecta" class="font-semibold text-pacific">
+        Tarifa: {{ moneda(tarifaDirecta.precio) }} {{ unidadCobro(tarifaDirecta.unidad_cobro) }}
+      </span>
+    </div>
+    <p v-if="cargandoTarifa" class="mt-1 text-xs text-muted">Consultando la tarifa de tu perfil...</p>
+    <p v-else-if="!tarifaDirecta" class="mt-1 text-xs text-amber-800">
+      No encontramos una tarifa para este servicio. Actualiza tus tarifas antes de aceptar.
+      <RouterLink to="/perfil" class="font-semibold underline">Ir a mi perfil</RouterLink>
+    </p>
+    <p v-if="plazoVencido" class="mt-1 text-xs font-medium text-red-700">
+      El plazo para responder ya venció.
+    </p>
   </div>
   <p class="mt-3 text-sm text-ink">{{ solicitud.descripcion }}</p>
   <div v-if="solicitud.categorias?.length" class="mt-2 flex flex-col gap-1.5">

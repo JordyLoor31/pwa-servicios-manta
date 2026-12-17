@@ -22,7 +22,14 @@ import { perfilTecnicoApi } from '../../services/perfil-tecnico'
 import { solicitudesApi } from '../../services/solicitudes'
 import type { PerfilPublico } from '../../types/perfil-tecnico'
 import type { PostulacionSolicitud, Solicitud } from '../../types/solicitudes'
-import { estadoLabel, estadoSeveridad, formatearPropuestaLlegada } from '../../utils/solicitudes'
+import {
+  estadoLabel,
+  estadoSeveridad,
+  esSolicitudDirectaIdentificable,
+  formatearPropuestaLlegada,
+  ofertaExpirada,
+  tiempoRestanteOferta,
+} from '../../utils/solicitudes'
 import { urlOpenStreetMap } from '../../utils/openStreetMap'
 
 interface EventoTimeline {
@@ -66,6 +73,10 @@ const rechazarVisible = ref(false)
 const motivoRechazo = ref('')
 const motivoReporte = ref('')
 const procesando = ref(false)
+const aceptarDirectaVisible = ref(false)
+const tarifasTecnico = ref<PerfilPublico['tarifas']>([])
+const cargandoTarifaDirecta = ref(false)
+const errorTarifaDirecta = ref('')
 const ahora = ref(Date.now())
 let reloj: number | undefined
 const accionPostulacionId = ref<string | null>(null)
@@ -85,6 +96,37 @@ const esMiSolicitud = computed(
 )
 const esMiTrabajo = computed(
   () => esTecnico.value && solicitud.value?.tecnico?.id === usuario.value?.id,
+)
+const esSolicitudDirigidaParaTecnico = computed(
+  () =>
+    esMiTrabajo.value &&
+    solicitud.value?.estado === 'pendiente' &&
+    solicitud.value.tecnico?.id === usuario.value?.id,
+)
+const esSolicitudDirecta = computed(
+  () => Boolean(solicitud.value && esSolicitudDirectaIdentificable(solicitud.value)),
+)
+const plazoSolicitudVencido = computed(() =>
+  ofertaExpirada(solicitud.value?.fecha_expiracion_oferta, ahora.value),
+)
+const tarifaSolicitudDirecta = computed(() => {
+  const actual = solicitud.value
+  const categoriaId = actual?.categorias?.length === 1 ? actual.categorias[0].id : null
+  if (!actual || !categoriaId) return null
+  const tipo =
+    actual.tipos_servicio_por_categoria?.[categoriaId]?.[0] ??
+    actual.tipos_servicio?.[0]
+  if (!tipo) return null
+  return tarifasTecnico.value.find(
+    (tarifa) => tarifa.categoria_id === categoriaId && tarifa.tipo_servicio === tipo,
+  ) ?? null
+})
+const puedeAceptarSolicitudDirigida = computed(
+  () =>
+    esSolicitudDirigidaParaTecnico.value &&
+    !plazoSolicitudVencido.value &&
+    !cargandoTarifaDirecta.value &&
+    Boolean(tarifaSolicitudDirecta.value),
 )
 const puedePostular = computed(
   () =>
@@ -123,9 +165,7 @@ const puedeReportarNoLlegada = computed(() => {
 })
 const puedeRechazarOferta = computed(
   () =>
-    esMiTrabajo.value &&
-    solicitud.value?.estado === 'pendiente' &&
-    Boolean(solicitud.value?.tecnico),
+    esSolicitudDirigidaParaTecnico.value && !plazoSolicitudVencido.value,
 )
 const puedeCancelar = computed(
   () =>
@@ -264,6 +304,7 @@ watch(solicitudId, () => {
   solicitud.value = null
   postulaciones.value = []
   perfilTecnico.value = null
+  tarifasTecnico.value = []
   void cargarTodo()
 })
 
@@ -274,11 +315,39 @@ async function cargarTodo() {
   try {
     solicitud.value = await solicitudesApi.obtener(solicitudId.value)
     postulado.value = Boolean(solicitud.value.postulado_por_mi)
-    await Promise.all([cargarPostulaciones(), cargarPerfilTecnico()])
+    await Promise.all([
+      cargarPostulaciones(),
+      cargarPerfilTecnico(),
+      cargarTarifaSolicitudDirigida(),
+    ])
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'No se pudo cargar la solicitud'
   } finally {
     cargando.value = false
+  }
+}
+
+async function cargarTarifaSolicitudDirigida() {
+  tarifasTecnico.value = []
+  errorTarifaDirecta.value = ''
+  const tecnicoId = solicitud.value?.tecnico?.id
+  if (
+    !tecnicoId ||
+    !esTecnico.value ||
+    tecnicoId !== usuario.value?.id ||
+    solicitud.value?.estado !== 'pendiente'
+  ) {
+    return
+  }
+  cargandoTarifaDirecta.value = true
+  try {
+    const perfil = await perfilTecnicoApi.obtenerPerfilPublico(tecnicoId)
+    tarifasTecnico.value = perfil.tarifas
+  } catch (err) {
+    errorTarifaDirecta.value =
+      err instanceof Error ? err.message : 'No se pudo consultar la tarifa de tu perfil.'
+  } finally {
+    cargandoTarifaDirecta.value = false
   }
 }
 
@@ -521,6 +590,46 @@ async function rechazarOferta() {
   }
 }
 
+async function aceptarSolicitudDirigida() {
+  if (!solicitud.value) return
+  if (plazoSolicitudVencido.value) {
+    aceptarDirectaVisible.value = false
+    toast.add({
+      severity: 'warn',
+      summary: 'Plazo vencido',
+      detail: 'Esta solicitud ya no está disponible para aceptar.',
+      life: 3500,
+    })
+    await cargarTodo()
+    return
+  }
+  if (!tarifaSolicitudDirecta.value) {
+    toast.add({
+      severity: 'warn',
+      summary: 'Falta una tarifa',
+      detail: 'Configura una tarifa para este tipo de servicio antes de aceptar.',
+      life: 4000,
+    })
+    return
+  }
+  procesando.value = true
+  try {
+    solicitud.value = await solicitudesApi.aceptarSolicitudDirigida(solicitud.value.id)
+    aceptarDirectaVisible.value = false
+    toast.add({ severity: 'success', summary: 'Solicitud aceptada', life: 3500 })
+    await cargarTodo()
+  } catch (err) {
+    toast.add({
+      severity: 'error',
+      summary: 'No se pudo aceptar la solicitud',
+      detail: err instanceof Error ? err.message : 'Inténtalo nuevamente.',
+      life: 4500,
+    })
+  } finally {
+    procesando.value = false
+  }
+}
+
 async function onCalificada() {
   await cargarTodo()
 }
@@ -566,6 +675,18 @@ function onPostulacionEnviada() {
             <h1 class="mt-1 text-2xl font-semibold text-ink">{{ solicitud.descripcion }}</h1>
             <div class="mt-2 flex flex-wrap items-center gap-2">
               <Tag :value="estadoLabel(solicitud.estado)" :severity="estadoSeveridad(solicitud.estado)" />
+              <Tag
+                v-if="esSolicitudDirecta"
+                value="Solicitud directa"
+                icon="pi pi-send"
+                severity="info"
+              />
+              <Tag
+                v-else-if="solicitud.tecnico"
+                value="Técnico asignado"
+                icon="pi pi-user"
+                severity="secondary"
+              />
               <span class="text-xs text-muted">
                 <i class="pi pi-calendar mr-1" />Creada el {{ fechaHora(solicitud.fecha_solicitud) }}
               </span>
@@ -696,6 +817,57 @@ function onPostulacionEnviada() {
                 <i class="pi pi-hourglass mr-1" />
                 La oferta deja de recibir propuestas el
                 {{ fechaHora(solicitud.fecha_expiracion_oferta) }}.
+              </div>
+
+              <div
+                v-if="esSolicitudDirigidaParaTecnico"
+                class="mt-3 rounded-lg border border-pacific/10 bg-pacific/5 p-3 text-sm"
+              >
+                <p class="font-medium text-ink">
+                  <i class="pi pi-send mr-1 text-pacific" />Solicitud directa
+                </p>
+                <p class="mt-1 text-muted">
+                  Tiempo restante para responder:
+                  <span class="font-semibold text-ink">
+                    {{ tiempoRestanteOferta(solicitud.fecha_expiracion_oferta, ahora) }}
+                  </span>
+                </p>
+                <p v-if="cargandoTarifaDirecta" class="mt-1 text-xs text-muted">
+                  Consultando la tarifa de tu perfil...
+                </p>
+                <p v-else-if="tarifaSolicitudDirecta" class="mt-1 font-medium text-pacific">
+                  {{ tarifaSolicitudDirecta.tipo_servicio }}:
+                  {{ moneda(tarifaSolicitudDirecta.precio) }} por visita
+                </p>
+                <div v-else class="mt-2">
+                  <p class="text-xs text-amber-800">
+                    {{
+                      errorTarifaDirecta
+                        ? 'No se pudo consultar la tarifa de tu perfil.'
+                        : 'No tienes una tarifa configurada para este servicio.'
+                    }}
+                  </p>
+                  <div class="mt-2 flex gap-2">
+                    <Button
+                      v-if="errorTarifaDirecta"
+                      label="Reintentar"
+                      icon="pi pi-refresh"
+                      size="small"
+                      severity="secondary"
+                      variant="outlined"
+                      @click="cargarTarifaSolicitudDirigida"
+                    />
+                    <Button
+                      v-else
+                      label="Configurar tarifa"
+                      icon="pi pi-arrow-right"
+                      size="small"
+                      severity="secondary"
+                      variant="outlined"
+                      @click="router.push('/perfil')"
+                    />
+                  </div>
+                </div>
               </div>
 
               <div
@@ -1012,6 +1184,13 @@ function onPostulacionEnviada() {
 
                 <template v-if="esTecnico">
                   <Button
+                    v-if="puedeAceptarSolicitudDirigida"
+                    label="Aceptar solicitud"
+                    icon="pi pi-check"
+                    :loading="procesando"
+                    @click="aceptarDirectaVisible = true"
+                  />
+                  <Button
                     v-if="puedePostular"
                     label="Postular a este trabajo"
                     icon="pi pi-send"
@@ -1047,10 +1226,11 @@ function onPostulacionEnviada() {
                     @click="rechazarVisible = true"
                   />
                   <p
-                    v-if="solicitud.estado === 'pendiente' && solicitud.tecnico"
+                    v-if="esSolicitudDirigidaParaTecnico"
                     class="rounded-lg bg-cloud p-3 text-xs text-muted"
                   >
-                    <i class="pi pi-clock mr-1" />El cliente te asignó este trabajo.
+                    <i class="pi pi-clock mr-1" />El cliente te envió una solicitud directa.
+                    Respóndela antes de que venza el plazo.
                   </p>
                   <p
                     v-else-if="solicitud.estado === 'aceptada' && !solicitud.fecha_llegada_tecnico"
@@ -1202,6 +1382,48 @@ function onPostulacionEnviada() {
             :loading="procesando"
             @click="reportarNoLlegada"
           />
+        </template>
+      </Dialog>
+
+      <Dialog
+        v-model:visible="aceptarDirectaVisible"
+        header="Aceptar solicitud directa"
+        modal
+        class="w-full max-w-sm"
+      >
+        <div v-if="solicitud" class="flex flex-col gap-3 text-sm">
+          <p class="text-ink">
+            ¿Aceptas la solicitud de
+            <strong>{{ solicitud.cliente.nombres }} {{ solicitud.cliente.apellidos }}</strong>?
+          </p>
+          <p class="rounded-lg bg-cloud p-3 text-muted">
+            Tiempo restante:
+            <span class="font-semibold text-ink">
+              {{ tiempoRestanteOferta(solicitud.fecha_expiracion_oferta, ahora) }}
+            </span>
+          </p>
+          <div v-if="tarifaSolicitudDirecta" class="rounded-lg bg-pacific/5 p-3">
+            <p class="font-medium text-ink">Tarifa que se aplicará</p>
+            <p class="mt-1 text-pacific">
+              {{ tarifaSolicitudDirecta.tipo_servicio }}:
+              {{ moneda(tarifaSolicitudDirecta.precio) }} por visita
+            </p>
+          </div>
+          <p v-else class="rounded-lg bg-amber-50 p-3 text-amber-800">
+            No se encontró una tarifa para esta categoría y tipo de servicio.
+          </p>
+        </div>
+        <template #footer>
+          <div class="flex justify-end gap-2">
+            <Button label="Cancelar" severity="secondary" @click="aceptarDirectaVisible = false" />
+            <Button
+              label="Aceptar solicitud"
+              icon="pi pi-check"
+              :loading="procesando"
+              :disabled="!puedeAceptarSolicitudDirigida"
+              @click="aceptarSolicitudDirigida"
+            />
+          </div>
         </template>
       </Dialog>
 

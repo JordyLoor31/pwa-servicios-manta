@@ -1,4 +1,4 @@
-import type { EstadoSolicitud } from '../types/solicitudes'
+import type { EstadoSolicitud, Solicitud } from '../types/solicitudes'
 
 const SEVERIDADES: Record<EstadoSolicitud, 'warn' | 'info' | 'danger' | 'secondary' | 'success'> = {
   pendiente: 'warn',
@@ -24,6 +24,38 @@ export function estadoSeveridad(estado: EstadoSolicitud) {
 
 export function estadoLabel(estado: EstadoSolicitud) {
   return LABELES[estado]
+}
+
+export function esSolicitudDirectaIdentificable(solicitud: Solicitud) {
+  return Boolean(
+    solicitud.tecnico &&
+      ['pendiente', 'rechazada', 'expirada'].includes(solicitud.estado),
+  )
+}
+
+export function ofertaExpirada(fechaExpiracion: string | null | undefined, ahora = Date.now()) {
+  if (!fechaExpiracion) return false
+  const timestamp = new Date(fechaExpiracion).getTime()
+  return Number.isFinite(timestamp) && timestamp <= ahora
+}
+
+export function tiempoRestanteOferta(
+  fechaExpiracion: string | null | undefined,
+  ahora = Date.now(),
+) {
+  if (!fechaExpiracion) return 'Sin plazo indicado'
+  const timestamp = new Date(fechaExpiracion).getTime()
+  if (!Number.isFinite(timestamp)) return 'Plazo no disponible'
+  const minutos = Math.ceil((timestamp - ahora) / 60_000)
+  if (minutos <= 0) return 'Plazo vencido'
+  if (minutos < 60) return `${minutos} min`
+  const horas = Math.floor(minutos / 60)
+  const minutosRestantes = minutos % 60
+  if (horas < 24) {
+    return minutosRestantes ? `${horas} h ${minutosRestantes} min` : `${horas} h`
+  }
+  const dias = Math.floor(horas / 24)
+  return `${dias} d ${horas % 24} h`
 }
 
 const DIAS_SEMANA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
