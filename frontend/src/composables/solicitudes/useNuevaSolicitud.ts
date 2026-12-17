@@ -4,9 +4,15 @@ import { categoriasApi } from '../../services/categorias'
 import { solicitudesApi } from '../../services/solicitudes'
 import { useDirecciones } from '../direcciones/useDirecciones'
 import type { CategoriaServicio } from '../../types/categorias'
-import type { Solicitud, TecnicoDirectorio } from '../../types/solicitudes'
+import type {
+  Solicitud,
+  TecnicoDirectorio,
+  TecnicoSolicitudPreseleccionado,
+} from '../../types/solicitudes'
 
-export function useNuevaSolicitud() {
+export function useNuevaSolicitud(
+  obtenerTecnicoPreseleccionado: () => TecnicoSolicitudPreseleccionado | null = () => null,
+) {
   const toast = useToast()
   const horasBase = Array.from({ length: 48 }, (_, indice) => {
     const hora = Math.floor(indice / 2)
@@ -36,6 +42,35 @@ export function useNuevaSolicitud() {
   const direccionSeleccionadaId = ref('')
   const direccionLatitud = ref<number | undefined>()
   const direccionLongitud = ref<number | undefined>()
+  const tecnicoPreseleccionado = computed(obtenerTecnicoPreseleccionado)
+  const esSolicitudDirigida = computed(() => Boolean(tecnicoPreseleccionado.value))
+  const categoriasDirigidas = computed(() => {
+    const tecnico = tecnicoPreseleccionado.value
+    if (!tecnico) return []
+    return tecnico.categorias.filter((categoria) =>
+      tecnico.tarifas.some((tarifa) => tarifa.categoria_id === categoria.id),
+    )
+  })
+  const categoriaDirigidaId = computed(() => categoriasSeleccionadas.value[0] ?? null)
+  const tarifasDirigidas = computed(() => {
+    const categoriaId = categoriaDirigidaId.value
+    return tecnicoPreseleccionado.value?.tarifas.filter(
+      (tarifa) => tarifa.categoria_id === categoriaId,
+    ) ?? []
+  })
+  const tiposDirigidos = computed(() =>
+    tarifasDirigidas.value.map((tarifa) => ({
+      label: `${tarifa.tipo_servicio} - ${new Intl.NumberFormat('es-EC', {
+        style: 'currency',
+        currency: 'USD',
+      }).format(Number(tarifa.precio))} por visita`,
+      value: tarifa.tipo_servicio,
+    })),
+  )
+  const tipoDirigidoSeleccionado = computed(() => {
+    const categoriaId = categoriaDirigidaId.value
+    return categoriaId ? serviciosPorCategoria.value[categoriaId]?.[0] ?? null : null
+  })
 
   function avisarUnaCategoria() {
     toast.add({
@@ -126,6 +161,10 @@ export function useNuevaSolicitud() {
   }
 
   async function cargarTecnicos() {
+    if (esSolicitudDirigida.value) {
+      tecnicos.value = []
+      return
+    }
     cargandoTecnicos.value = true
     try {
       tecnicos.value = await solicitudesApi.tecnicosDisponiblesPorDia(
@@ -169,7 +208,8 @@ export function useNuevaSolicitud() {
 
   watch(fechaServicio, () => {
     actualizarHorasValidas()
-    void cargarTecnicos()
+    if (esSolicitudDirigida.value) void cargarHoras()
+    else void cargarTecnicos()
   })
 
   watch(categoriasSeleccionadas, () => {
@@ -200,7 +240,8 @@ export function useNuevaSolicitud() {
   })
 
   function iniciar() {
-    form.value = { tecnico_id: '', descripcion: '', direccion: '' }
+    const tecnico = tecnicoPreseleccionado.value
+    form.value = { tecnico_id: tecnico?.id ?? '', descripcion: '', direccion: '' }
     categoriasSeleccionadas.value = []
     categoriasTags.value = []
     categoriasPersonalizadas.value = []
@@ -213,13 +254,23 @@ export function useNuevaSolicitud() {
     duracionOferta.value = 30
     ofertaHastaFinDia.value = false
     serviciosPorCategoria.value = {}
+    if (tecnico) {
+      const categoria = tecnico.categorias.find((actual) =>
+        tecnico.tarifas.some((tarifa) => tarifa.categoria_id === actual.id),
+      )
+      if (categoria) {
+        categoriasSeleccionadas.value = [categoria.id]
+        categoriasTags.value = [categoria.nombre]
+        serviciosPorCategoria.value[categoria.id] = []
+      }
+    }
     direccionLatitud.value = undefined
     direccionLongitud.value = undefined
     idempotencyKey.value =
       globalThis.crypto?.randomUUID?.() ??
       `${Date.now()}-${Math.random().toString(36).slice(2)}`
     void cargarCategorias()
-    void cargarTecnicos()
+    if (!tecnico) void cargarTecnicos()
     void cargarDirecciones().then(() => {
       // Preselecciona la dirección principal para agilizar la solicitud.
       if (!direccionSeleccionadaId.value) {
@@ -228,6 +279,40 @@ export function useNuevaSolicitud() {
       }
     })
   }
+
+  function seleccionarCategoriaDirigida(id: string | null) {
+    const categoria = categoriasDirigidas.value.find((actual) => actual.id === id)
+    if (!categoria) return
+    categoriasSeleccionadas.value = [categoria.id]
+    categoriasTags.value = [categoria.nombre]
+    categoriaOtro.value = false
+    categoriasPersonalizadas.value = []
+    serviciosPorCategoria.value = { [categoria.id]: [] }
+    void cargarHoras()
+  }
+
+  function seleccionarTipoDirigido(tipo: string | null) {
+    const categoriaId = categoriaDirigidaId.value
+    if (!categoriaId) return
+    const tarifaValida = tarifasDirigidas.value.some((tarifa) => tarifa.tipo_servicio === tipo)
+    serviciosPorCategoria.value = {
+      ...serviciosPorCategoria.value,
+      [categoriaId]: tipo && tarifaValida ? [tipo] : [],
+    }
+  }
+
+  function quitarTecnicoDirigido() {
+    form.value.tecnico_id = ''
+    categoriasSeleccionadas.value = []
+    categoriasTags.value = []
+    categoriasPersonalizadas.value = []
+    categoriaOtro.value = false
+    serviciosPorCategoria.value = {}
+  }
+
+  watch(esSolicitudDirigida, (dirigida) => {
+    if (!dirigida) void cargarTecnicos()
+  })
 
   function aFechaISO(fecha: Date) {
     const anio = fecha.getFullYear()
@@ -278,6 +363,19 @@ export function useNuevaSolicitud() {
         summary: 'Faltan datos',
         detail: 'Selecciona una categoría, al menos un tipo de servicio, una hora y describe la necesidad (mínimo 10 caracteres).',
         life: 3000,
+      })
+      return null
+    }
+    if (
+      esSolicitudDirigida.value &&
+      (categoriasSeleccionadas.value.length !== 1 || tiposServicioUnicos.length !== 1)
+    ) {
+      toast.add({
+        group: 'nueva-solicitud',
+        severity: 'warn',
+        summary: 'Selecciona un solo servicio',
+        detail: 'Una solicitud dirigida debe tener una categoría y un tipo de servicio.',
+        life: 3500,
       })
       return null
     }
@@ -375,6 +473,13 @@ export function useNuevaSolicitud() {
     form,
     direcciones,
     direccionSeleccionadaId,
+    tecnicoPreseleccionado,
+    esSolicitudDirigida,
+    categoriasDirigidas,
+    categoriaDirigidaId,
+    tarifasDirigidas,
+    tiposDirigidos,
+    tipoDirigidoSeleccionado,
 
     cargarCategorias,
     iniciar,
@@ -385,5 +490,8 @@ export function useNuevaSolicitud() {
     actualizarCategoriasTags,
     agregarCategoriaPersonalizada,
     eliminarCategoriaPersonalizada,
+    seleccionarCategoriaDirigida,
+    seleccionarTipoDirigido,
+    quitarTecnicoDirigido,
   }
 }

@@ -117,3 +117,17 @@ export interface TecnicoDirectorio {
   calificacion_promedio: number
   total_servicios_completados: number
 }
+
+export interface TecnicoSolicitudPreseleccionado {
+  id: string
+  nombres: string
+  apellidos: string
+  categorias: Array<{ id: string; nombre: string }>
+  tarifas: Array<{
+    id: string
+    categoria_id: string
+    tipo_servicio: string
+    precio: number
+    unidad_cobro: 'por_visita'
+  }>
+}

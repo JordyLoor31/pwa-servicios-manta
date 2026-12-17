@@ -5,7 +5,10 @@ import Rating from 'primevue/rating'
 import Tag from 'primevue/tag'
 import type { TecnicoExploracion } from '../../types/perfil-tecnico'
 
-const props = defineProps<{ tecnico: TecnicoExploracion }>()
+const props = defineProps<{
+  tecnico: TecnicoExploracion
+  cargandoSolicitud?: boolean
+}>()
 const emit = defineEmits<{ solicitar: [tecnico: TecnicoExploracion] }>()
 
 function precio(valor: number) {
@@ -98,6 +101,8 @@ function distancia(valor: number) {
         label="Solicitar"
         icon="pi pi-send"
         class="flex-1"
+        :loading="props.cargandoSolicitud"
+        :disabled="props.cargandoSolicitud"
         @click="emit('solicitar', props.tecnico)"
       />
     </div>

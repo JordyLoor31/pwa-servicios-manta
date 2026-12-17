@@ -1,18 +1,34 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import { useToast } from 'primevue/usetoast'
 import AppLayout from '../../components/layout/AppLayout.vue'
+import ConfiguracionPendienteDialog from '../../components/onboarding/ConfiguracionPendienteDialog.vue'
 import PerfilTecnicoPublicoContenido from '../../components/perfil-tecnico/PerfilTecnicoPublicoContenido.vue'
 import { useAuthz } from '../../composables/auth/useAuthz'
+import { useRequiereConfiguracion } from '../../composables/auth/useOnboarding'
 import type { PerfilPublico } from '../../types/perfil-tecnico'
+import type { Solicitud, TecnicoSolicitudPreseleccionado } from '../../types/solicitudes'
+import { prepararTecnicoParaSolicitud } from '../../utils/tecnicoSolicitud'
 
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 const { estaAutenticado, usuario } = useAuthz()
 const perfil = ref<PerfilPublico | null>(null)
+const solicitudDirectaVisible = ref(false)
+const solicitudDirectaMontada = ref(false)
+const tecnicoSeleccionado = ref<TecnicoSolicitudPreseleccionado | null>(null)
+const NuevaSolicitudDialog = defineAsyncComponent(
+  () => import('../../components/solicitudes/NuevaSolicitudDialog.vue'),
+)
+const {
+  estado: estadoConfiguracion,
+  dialogoVisible: configuracionPendienteVisible,
+  verificando,
+  verificar,
+} = useRequiereConfiguracion()
 
 const tecnicoId = computed(() => {
   const id = route.params.id
@@ -44,6 +60,25 @@ function actualizarMetadatos(nombre?: string, noEncontrado = false) {
   }
 }
 
+watch(
+  [() => route.query.solicitar, perfil, () => usuario.value?.rol],
+  ([solicitarQuery, datosPerfil, rol]) => {
+    if (
+      solicitarQuery !== '1' ||
+      !datosPerfil ||
+      rol !== 'cliente' ||
+      solicitudDirectaVisible.value
+    ) {
+      return
+    }
+    const query = { ...route.query }
+    delete query.solicitar
+    void router.replace({ query })
+    void solicitar()
+  },
+  { immediate: true },
+)
+
 function onPerfilCargado(datos: PerfilPublico) {
   perfil.value = datos
   actualizarMetadatos(`${datos.usuario.nombres} ${datos.usuario.apellidos}`)
@@ -54,18 +89,29 @@ function onErrorPerfil(error: { noEncontrado: boolean }) {
   if (error.noEncontrado) actualizarMetadatos(undefined, true)
 }
 
-function solicitar() {
+async function solicitar() {
   if (!puedeSolicitar.value || !perfil.value) return
-  const destino = router.resolve({
-    name: 'solicitudes',
-    query: { nueva: '1', tecnico_id: perfil.value.usuario.id },
-  }).fullPath
 
   if (!estaAutenticado.value) {
+    const destino = router.resolve({
+      path: route.path,
+      query: { ...route.query, solicitar: '1' },
+    }).fullPath
     void router.push({ name: 'login', query: { redirect: destino } })
     return
   }
-  void router.push(destino)
+  if (usuario.value?.rol !== 'cliente' || !(await verificar())) return
+  tecnicoSeleccionado.value = prepararTecnicoParaSolicitud(perfil.value)
+  solicitudDirectaMontada.value = true
+  solicitudDirectaVisible.value = true
+}
+
+function quitarTecnico() {
+  tecnicoSeleccionado.value = null
+}
+
+function onSolicitudCreada(solicitud: Solicitud) {
+  void router.push({ name: 'solicitud-detalle', params: { id: solicitud.id } })
 }
 
 async function compartir() {
@@ -151,6 +197,7 @@ onBeforeUnmount(() => {
               label="Solicitar a este técnico"
               icon="pi pi-send"
               size="small"
+              :loading="verificando"
               @click="solicitar"
             />
             <Button
@@ -173,5 +220,18 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </section>
+
+    <NuevaSolicitudDialog
+      v-if="solicitudDirectaMontada"
+      v-model:visible="solicitudDirectaVisible"
+      :tecnico-preseleccionado="tecnicoSeleccionado"
+      @quitar-tecnico="quitarTecnico"
+      @creada="onSolicitudCreada"
+    />
+    <ConfiguracionPendienteDialog
+      v-model:visible="configuracionPendienteVisible"
+      :estado="estadoConfiguracion"
+      titulo="Antes de solicitar a un técnico"
+    />
   </component>
 </template>

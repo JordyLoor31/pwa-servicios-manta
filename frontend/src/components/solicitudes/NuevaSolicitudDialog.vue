@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { watch } from 'vue'
+import { ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
@@ -13,14 +13,26 @@ import Toast from 'primevue/toast'
 import Textarea from 'primevue/textarea'
 import { useNuevaSolicitud } from '../../composables/solicitudes/useNuevaSolicitud'
 import type { Direccion } from '../../types/direcciones'
-import type { Solicitud } from '../../types/solicitudes'
+import type { Solicitud, TecnicoSolicitudPreseleccionado } from '../../types/solicitudes'
 import { tiposServicioParaCategoria } from '../../utils/tiposServicio'
 
-const props = defineProps<{ visible: boolean }>()
+const props = defineProps<{
+  visible: boolean
+  tecnicoPreseleccionado?: TecnicoSolicitudPreseleccionado | null
+}>()
 const emit = defineEmits<{
   'update:visible': [visible: boolean]
   creada: [solicitud: Solicitud]
+  'quitar-tecnico': []
 }>()
+const tecnicoActual = ref(props.tecnicoPreseleccionado ?? null)
+
+watch(
+  () => props.tecnicoPreseleccionado,
+  (tecnico) => {
+    tecnicoActual.value = tecnico ?? null
+  },
+)
 
 function etiquetaDireccion(direccion: Direccion) {
   return direccion.etiqueta || direccion.direccion_texto
@@ -37,6 +49,13 @@ const {
   categoriasPersonalizadas,
   categoriaOtro,
   categoriaPersonalizadaTexto,
+  tecnicoPreseleccionado,
+  esSolicitudDirigida,
+  categoriasDirigidas,
+  categoriaDirigidaId,
+  tarifasDirigidas,
+  tiposDirigidos,
+  tipoDirigidoSeleccionado,
   serviciosPorCategoria,
   fechaServicio,
   duracionOferta,
@@ -53,16 +72,32 @@ const {
   actualizarCategoriasTags,
   agregarCategoriaPersonalizada,
   eliminarCategoriaPersonalizada,
-} = useNuevaSolicitud()
+  seleccionarCategoriaDirigida,
+  seleccionarTipoDirigido,
+  quitarTecnicoDirigido,
+} = useNuevaSolicitud(() => tecnicoActual.value)
 
 // immediate: el diálogo puede montarse ya abierto cuando se carga de forma diferida.
 watch(
   () => props.visible,
   (abierto) => {
-    if (abierto) iniciar()
+    if (abierto) {
+      tecnicoActual.value = props.tecnicoPreseleccionado ?? null
+      iniciar()
+    }
   },
   { immediate: true },
 )
+
+function quitarTecnico() {
+  tecnicoActual.value = null
+  quitarTecnicoDirigido()
+  emit('quitar-tecnico')
+}
+
+function moneda(valor: number) {
+  return new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' }).format(valor)
+}
 
 async function submit() {
   const creada = await crearSolicitud()
@@ -86,7 +121,67 @@ async function submit() {
       <Message severity="info" :closable="false">
         Elige el servicio, cuándo lo necesitas, explica el trabajo y selecciona la dirección donde será atendido.
       </Message>
-      <div class="flex flex-col gap-1.5">
+      <Message v-if="esSolicitudDirigida && tecnicoPreseleccionado" severity="info" :closable="false">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span>
+            Solicitud dirigida a
+            <strong>{{ tecnicoPreseleccionado.nombres }} {{ tecnicoPreseleccionado.apellidos }}</strong>
+          </span>
+          <Button
+            label="Quitar técnico"
+            icon="pi pi-times"
+            size="small"
+            severity="secondary"
+            variant="text"
+            @click="quitarTecnico"
+          />
+        </div>
+      </Message>
+
+      <div v-if="esSolicitudDirigida" class="flex flex-col gap-1.5">
+        <label for="categorias-dirigidas" class="text-sm font-medium text-ink">Categoría del servicio *</label>
+        <Select
+          id="categorias-dirigidas"
+          :model-value="categoriaDirigidaId"
+          :options="categoriasDirigidas"
+          option-label="nombre"
+          option-value="id"
+          placeholder="Elige una categoría"
+          class="w-full"
+          @update:model-value="seleccionarCategoriaDirigida"
+        />
+        <Message v-if="categoriasDirigidas.length === 0" severity="warn" :closable="false" size="small">
+          Este técnico todavía no tiene tarifas publicadas para sus categorías. Quita el técnico para crear una solicitud abierta.
+        </Message>
+        <template v-else-if="categoriaDirigidaId">
+          <label for="tipo-dirigido" class="mt-2 text-sm font-medium text-ink">Tipo de servicio *</label>
+          <Select
+            id="tipo-dirigido"
+            :model-value="tipoDirigidoSeleccionado"
+            :options="tiposDirigidos"
+            option-label="label"
+            option-value="value"
+            placeholder="Elige una tarifa"
+            class="w-full"
+            @update:model-value="seleccionarTipoDirigido"
+          />
+          <ul class="mt-1 flex flex-col gap-1.5" aria-label="Tarifas de la categoría seleccionada">
+            <li
+              v-for="tarifa in tarifasDirigidas"
+              :key="tarifa.id"
+              class="flex flex-wrap justify-between gap-2 rounded-lg border border-pacific/10 px-3 py-2 text-sm"
+            >
+              <span class="text-ink">{{ tarifa.tipo_servicio }}</span>
+              <span class="font-medium text-pacific">{{ moneda(tarifa.precio) }} por visita</span>
+            </li>
+          </ul>
+        </template>
+        <p class="text-xs text-muted">
+          Para una solicitud dirigida puedes seleccionar una categoría y una sola tarifa del técnico.
+        </p>
+      </div>
+
+      <div v-else class="flex flex-col gap-1.5">
         <label for="categorias" class="text-sm font-medium text-ink">Categoría del servicio *</label>
         <InputTags
           id="categorias"

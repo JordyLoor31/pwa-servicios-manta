@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
@@ -8,9 +8,12 @@ import Message from 'primevue/message'
 import Paginator, { type PageState } from 'primevue/paginator'
 import Select from 'primevue/select'
 import Skeleton from 'primevue/skeleton'
+import { useToast } from 'primevue/usetoast'
 import AppLayout from '../../components/layout/AppLayout.vue'
 import AppPageHeader from '../../components/layout/AppPageHeader.vue'
+import ConfiguracionPendienteDialog from '../../components/onboarding/ConfiguracionPendienteDialog.vue'
 import TecnicoCard from '../../components/tecnicos/TecnicoCard.vue'
+import { useRequiereConfiguracion } from '../../composables/auth/useOnboarding'
 import { categoriasApi } from '../../services/categorias'
 import { direccionesApi } from '../../services/direcciones'
 import { perfilTecnicoApi } from '../../services/perfil-tecnico'
@@ -20,9 +23,12 @@ import type {
   OrdenExploracionTecnicos,
   TecnicoExploracion,
 } from '../../types/perfil-tecnico'
+import type { Solicitud, TecnicoSolicitudPreseleccionado } from '../../types/solicitudes'
+import { prepararTecnicoParaSolicitud } from '../../utils/tecnicoSolicitud'
 
 const route = useRoute()
 const router = useRouter()
+const toast = useToast()
 const categorias = ref<CategoriaServicio[]>([])
 const tecnicos = ref<TecnicoExploracion[]>([])
 const direccionPrincipal = ref<Direccion | null>(null)
@@ -38,7 +44,19 @@ const error = ref('')
 const errorDireccion = ref('')
 const errorCategorias = ref('')
 const queryInicializada = ref(false)
+const solicitudDirectaVisible = ref(false)
+const solicitudDirectaMontada = ref(false)
+const tecnicoSeleccionado = ref<TecnicoSolicitudPreseleccionado | null>(null)
+const cargandoTecnicoId = ref<string | null>(null)
 const limite = 12
+const NuevaSolicitudDialog = defineAsyncComponent(
+  () => import('../../components/solicitudes/NuevaSolicitudDialog.vue'),
+)
+const {
+  estado: estadoConfiguracion,
+  dialogoVisible: configuracionPendienteVisible,
+  verificar,
+} = useRequiereConfiguracion()
 
 const opcionesCalificacion = [
   { label: 'Cualquier calificación', value: null },
@@ -160,6 +178,34 @@ async function cargar() {
   } finally {
     cargando.value = false
   }
+}
+
+async function solicitarTecnico(tecnico: TecnicoExploracion) {
+  if (!(await verificar())) return
+  cargandoTecnicoId.value = tecnico.id
+  try {
+    const perfil = await perfilTecnicoApi.obtenerPerfilPublico(tecnico.id)
+    tecnicoSeleccionado.value = prepararTecnicoParaSolicitud(perfil)
+    solicitudDirectaMontada.value = true
+    solicitudDirectaVisible.value = true
+  } catch (err) {
+    toast.add({
+      severity: 'error',
+      summary: 'No se pudo abrir la solicitud',
+      detail: err instanceof Error ? err.message : 'No se pudo cargar el perfil y las tarifas del técnico.',
+      life: 4500,
+    })
+  } finally {
+    cargandoTecnicoId.value = null
+  }
+}
+
+function quitarTecnico() {
+  tecnicoSeleccionado.value = null
+}
+
+async function onSolicitudCreada(solicitud: Solicitud) {
+  await router.push({ name: 'solicitud-detalle', params: { id: solicitud.id } })
 }
 
 async function iniciar() {
@@ -315,7 +361,8 @@ onMounted(() => {
             v-for="tecnico in tecnicos"
             :key="tecnico.id"
             :tecnico="tecnico"
-            @solicitar="router.push({ name: 'tecnico-publico', params: { id: $event.id }, query: { solicitar: '1' } })"
+            :cargando-solicitud="cargandoTecnicoId === tecnico.id"
+            @solicitar="solicitarTecnico"
           />
         </div>
 
@@ -335,6 +382,19 @@ onMounted(() => {
           @page="cambiarPagina"
         />
       </template>
+
+      <NuevaSolicitudDialog
+        v-if="solicitudDirectaMontada"
+        v-model:visible="solicitudDirectaVisible"
+        :tecnico-preseleccionado="tecnicoSeleccionado"
+        @quitar-tecnico="quitarTecnico"
+        @creada="onSolicitudCreada"
+      />
+      <ConfiguracionPendienteDialog
+        v-model:visible="configuracionPendienteVisible"
+        :estado="estadoConfiguracion"
+        titulo="Antes de solicitar a un técnico"
+      />
     </section>
   </AppLayout>
 </template>
