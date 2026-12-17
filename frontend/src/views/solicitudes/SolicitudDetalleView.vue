@@ -7,13 +7,15 @@ import Rating from 'primevue/rating'
 import Skeleton from 'primevue/skeleton'
 import Tag from 'primevue/tag'
 import Textarea from 'primevue/textarea'
-import Timeline from 'primevue/timeline'
 import { useToast } from 'primevue/usetoast'
 import AppLayout from '../../components/layout/AppLayout.vue'
 import PerfilTecnicoPublicoDialog from '../../components/perfil-tecnico/PerfilTecnicoPublicoDialog.vue'
 import ResenasCarousel from '../../components/perfil-tecnico/ResenasCarousel.vue'
+import SolicitudAccionesPanel from '../../components/solicitudes/SolicitudAccionesPanel.vue'
 import CalificarServicioDialog from '../../components/solicitudes/CalificarServicioDialog.vue'
 import ConfirmarCompletacionDialog from '../../components/solicitudes/ConfirmarCompletacionDialog.vue'
+import SolicitudHistorialPanel from '../../components/solicitudes/SolicitudHistorialPanel.vue'
+import SolicitudResumenPanel from '../../components/solicitudes/SolicitudResumenPanel.vue'
 import ConfiguracionPendienteDialog from '../../components/onboarding/ConfiguracionPendienteDialog.vue'
 import { useRequiereConfiguracion } from '../../composables/auth/useOnboarding'
 import PostularDialog from '../../components/solicitudes/PostularDialog.vue'
@@ -183,6 +185,21 @@ const rutaVolver = computed(() => {
   if (esCliente.value) return '/solicitudes'
   return '/'
 })
+const accionesDisponibles = computed(() => ({
+  esMiSolicitud: esMiSolicitud.value,
+  esTecnico: esTecnico.value,
+  esAdmin: esAdmin.value,
+  esSolicitudDirecta: esSolicitudDirecta.value,
+  puedeCancelar: puedeCancelar.value,
+  puedeReportarNoLlegada: puedeReportarNoLlegada.value,
+  puedeCalificar: puedeCalificar.value,
+  puedeAceptarSolicitudDirigida: puedeAceptarSolicitudDirigida.value,
+  puedePostular: puedePostular.value,
+  puedeRegistrarLlegada: puedeRegistrarLlegada.value,
+  puedeCompletar: puedeCompletar.value,
+  puedeRechazarOferta: puedeRechazarOferta.value,
+  esSolicitudDirigidaParaTecnico: esSolicitudDirigidaParaTecnico.value,
+}))
 
 const eventos = computed<EventoTimeline[]>(() => {
   const actual = solicitud.value
@@ -912,32 +929,7 @@ function onPostulacionEnviada() {
               </div>
             </div>
 
-            <div class="surface-panel p-5">
-              <h2 class="text-lg font-semibold text-ink">Historial de la solicitud</h2>
-              <p class="mt-1 text-sm text-muted">
-                Desde que se publicó la oferta hasta la finalización del servicio.
-              </p>
-              <Timeline :value="eventos" class="mt-5">
-                <template #opposite="{ item }">
-                  <p class="pr-2 text-xs text-muted">{{ item.fechaTexto }}</p>
-                </template>
-                <template #marker="{ item }">
-                  <div
-                    class="flex h-8 w-8 items-center justify-center rounded-full bg-pacific text-white"
-                  >
-                    <i :class="item.icon" class="text-xs" />
-                  </div>
-                </template>
-                <template #content="{ item }">
-                  <div class="rounded-lg border border-pacific/10 bg-cloud/60 p-3">
-                    <p class="font-medium text-ink">{{ item.titulo }}</p>
-                    <p v-if="item.descripcion" class="mt-1 text-xs text-muted">
-                      {{ item.descripcion }}
-                    </p>
-                  </div>
-                </template>
-              </Timeline>
-            </div>
+            <SolicitudHistorialPanel :eventos="eventos" />
 
             <div
               v-if="esMiSolicitud && solicitud.estado === 'pendiente'"
@@ -1131,199 +1123,23 @@ function onPostulacionEnviada() {
           </div>
 
           <aside class="flex flex-col gap-6">
-            <div class="surface-panel p-5">
-              <h2 class="text-sm font-semibold text-ink">Acciones disponibles</h2>
-              <div class="mt-3 flex flex-col gap-2">
-                <template v-if="esMiSolicitud">
-                  <Button
-                    v-if="esSolicitudDirecta && (solicitud.estado === 'rechazada' || solicitud.estado === 'expirada')"
-                    label="Buscar otro técnico"
-                    icon="pi pi-search"
-                    @click="router.push('/directorio')"
-                  />
-                  <Button
-                    v-if="puedeCancelar"
-                    label="Cancelar solicitud"
-                    icon="pi pi-times"
-                    severity="warn"
-                    variant="outlined"
-                    @click="cancelarVisible = true"
-                  />
-                  <div
-                    v-if="solicitud.estado === 'aceptada' && !solicitud.fecha_llegada_tecnico"
-                    class="rounded-lg bg-cloud p-3 text-xs text-muted"
-                  >
-                    <p>
-                      La hora indicada es propuesta. Si el técnico no llega, podrás reportarlo después de 30 minutos de tolerancia; el reporte será revisado por administración.
-                    </p>
-                    <Button
-                      v-if="puedeReportarNoLlegada"
-                      label="Reportar que no llegó"
-                      icon="pi pi-exclamation-triangle"
-                      severity="warn"
-                      variant="outlined"
-                      class="mt-3 w-full"
-                      @click="reportarVisible = true"
-                    />
-                  </div>
-                  <p
-                    v-if="solicitud.estado === 'aceptada' && solicitud.fecha_llegada_tecnico"
-                    class="rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800"
-                  >
-                    El técnico registró su llegada a las {{ fechaHora(solicitud.fecha_llegada_tecnico) }}. La cancelación normal no crea una inasistencia.
-                  </p>
-                  <Button
-                    v-if="puedeCalificar"
-                    label="Calificar servicio"
-                    icon="pi pi-star"
-                    @click="calificarVisible = true"
-                  />
-                  <p
-                    v-if="solicitud.estado === 'pendiente'"
-                    class="rounded-lg bg-cloud p-3 text-xs text-muted"
-                  >
-                    <i class="pi pi-users mr-1" />
-                    Esperando propuestas de técnicos.
-                  </p>
-                  <p
-                    v-else-if="solicitud.estado === 'completada' && solicitud.calificacion"
-                    class="rounded-lg bg-cloud p-3 text-xs text-muted"
-                  >
-                    <i class="pi pi-check-circle mr-1" />Servicio finalizado y calificado.
-                  </p>
-                </template>
+            <SolicitudAccionesPanel
+              :solicitud="solicitud"
+              :acciones="accionesDisponibles"
+              :procesando="procesando"
+              :fecha-hora="fechaHora"
+              @buscar-tecnico="router.push('/directorio')"
+              @cancelar="cancelarVisible = true"
+              @reportar-no-llegada="reportarVisible = true"
+              @calificar="calificarVisible = true"
+              @aceptar-solicitud-dirigida="aceptarDirectaVisible = true"
+              @postular="abrirPostular"
+              @registrar-llegada="registrarLlegada"
+              @completar="completarVisible = true"
+              @rechazar-oferta="rechazarVisible = true"
+            />
 
-                <template v-if="esTecnico">
-                  <Button
-                    v-if="puedeAceptarSolicitudDirigida"
-                    label="Aceptar solicitud"
-                    icon="pi pi-check"
-                    :loading="procesando"
-                    @click="aceptarDirectaVisible = true"
-                  />
-                  <Button
-                    v-if="puedePostular"
-                    label="Postular a este trabajo"
-                    icon="pi pi-send"
-                    @click="abrirPostular"
-                  />
-                  <Button
-                    v-else-if="solicitud.estado === 'pendiente' && !solicitud.tecnico"
-                    label="Ya postulaste"
-                    icon="pi pi-clock"
-                    severity="secondary"
-                    variant="outlined"
-                    disabled
-                  />
-                  <Button
-                    v-if="puedeRegistrarLlegada"
-                    label="Registrar que llegué"
-                    icon="pi pi-map-marker"
-                    :loading="procesando"
-                    @click="registrarLlegada"
-                  />
-                  <Button
-                    v-if="puedeCompletar"
-                    label="Marcar como completada"
-                    icon="pi pi-flag"
-                    @click="completarVisible = true"
-                  />
-                  <Button
-                    v-if="puedeRechazarOferta"
-                    label="Rechazar oferta"
-                    icon="pi pi-times"
-                    severity="warn"
-                    variant="outlined"
-                    @click="rechazarVisible = true"
-                  />
-                  <p
-                    v-if="esSolicitudDirigidaParaTecnico"
-                    class="rounded-lg bg-cloud p-3 text-xs text-muted"
-                  >
-                    <i class="pi pi-clock mr-1" />El cliente te envió una solicitud directa.
-                    Respóndela antes de que venza el plazo.
-                  </p>
-                  <p
-                    v-else-if="solicitud.estado === 'aceptada' && !solicitud.fecha_llegada_tecnico"
-                    class="rounded-lg bg-cloud p-3 text-xs text-muted"
-                  >
-                    <i class="pi pi-check-circle mr-1" />Servicio aceptado. Registra tu llegada desde el lugar antes de iniciar la completación.
-                  </p>
-                </template>
-
-                <p v-if="esAdmin" class="rounded-lg bg-cloud p-3 text-xs text-muted">
-                  <i class="pi pi-shield mr-1" />Vista de administrador, sin acciones disponibles.
-                </p>
-              </div>
-            </div>
-
-            <div class="surface-panel p-5 text-sm">
-              <h2 class="text-sm font-semibold text-ink">Resumen</h2>
-              <dl class="mt-3 flex flex-col gap-2">
-                <div class="flex items-start justify-between gap-3">
-                  <dt class="text-muted">Estado</dt>
-                  <dd>
-                    <Tag
-                      :value="estadoLabel(solicitud.estado)"
-                      :severity="estadoSeveridad(solicitud.estado)"
-                    />
-                  </dd>
-                </div>
-                <div class="flex items-start justify-between gap-3">
-                  <dt class="text-muted">Cliente</dt>
-                  <dd class="text-right text-ink">
-                    {{ solicitud.cliente.nombres }} {{ solicitud.cliente.apellidos }}
-                  </dd>
-                </div>
-                <div v-if="solicitud.tecnico" class="flex items-start justify-between gap-3">
-                  <dt class="text-muted">Técnico</dt>
-                  <dd class="text-right text-ink">
-                    {{ solicitud.tecnico.nombres }} {{ solicitud.tecnico.apellidos }}
-                  </dd>
-                </div>
-                <div v-if="solicitud.duracion_oferta_minutos" class="flex items-start justify-between gap-3">
-                  <dt class="text-muted">Publicación</dt>
-                  <dd class="text-right text-ink">{{ solicitud.duracion_oferta_minutos }} minutos</dd>
-                </div>
-                <div v-if="solicitud.fecha_aceptacion" class="flex items-start justify-between gap-3">
-                  <dt class="text-muted">Aceptada</dt>
-                  <dd class="text-right text-ink">{{ fechaHora(solicitud.fecha_aceptacion) }}</dd>
-                </div>
-                <div v-if="solicitud.fecha_completada" class="flex items-start justify-between gap-3">
-                  <dt class="text-muted">Completada</dt>
-                  <dd class="text-right text-ink">{{ fechaHora(solicitud.fecha_completada) }}</dd>
-                </div>
-              </dl>
-            </div>
-
-            <div
-              v-if="solicitud.calificacion"
-              class="surface-panel p-5 text-sm"
-            >
-              <h2 class="text-sm font-semibold text-ink">Calificación del servicio</h2>
-              <p
-                v-if="solicitud.calificacion.tipo_servicio"
-                class="mt-1 text-xs text-muted"
-              >
-                {{
-                  solicitud?.categorias?.find((categoria) =>
-                    categoria.id === solicitud?.calificacion?.categoria_id
-                  )?.nombre
-                }}
-                <span v-if="solicitud.calificacion.tipo_servicio">
-                  · {{ solicitud.calificacion.tipo_servicio }}
-                </span>
-              </p>
-              <Rating
-                :modelValue="solicitud.calificacion.calificacion"
-                readonly
-                :cancel="false"
-                class="mt-2"
-              />
-              <p v-if="solicitud.calificacion.comentario" class="mt-2 whitespace-pre-line text-ink">
-                {{ solicitud.calificacion.comentario }}
-              </p>
-            </div>
+            <SolicitudResumenPanel :solicitud="solicitud" :fecha-hora="fechaHora" />
           </aside>
         </div>
       </div>
