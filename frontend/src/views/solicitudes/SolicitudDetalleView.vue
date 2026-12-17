@@ -62,6 +62,7 @@ const perfilVisible = ref(false)
 const perfilTecnicoId = ref<string | null>(null)
 const calificarVisible = ref(false)
 const postularVisible = ref(false)
+const retrocederPaginaAlVolver = ref(false)
 const { estado: estadoConfiguracion, dialogoVisible: configuracionPendienteVisible, verificar } =
   useRequiereConfiguracion()
 
@@ -410,7 +411,13 @@ async function cargarPerfilTecnico() {
 }
 
 function volver() {
-  void router.push(rutaVolver.value)
+  void router.push({
+    path: rutaVolver.value,
+    query: {
+      ...(typeof route.query.page === 'string' ? { page: route.query.page } : {}),
+      ...(retrocederPaginaAlVolver.value ? { retrocederPagina: 'anterior' } : {}),
+    },
+  })
 }
 
 function fechaHora(valor: string | Date | null | undefined) {
@@ -465,6 +472,7 @@ async function aceptarPostulacion(postulacion: PostulacionSolicitud) {
       detail: 'La postulación fue aceptada.',
       life: 3000,
     })
+    retrocederPaginaAlVolver.value = true
     await cargarPerfilTecnico()
   } catch (err) {
     toast.add({
@@ -488,6 +496,7 @@ async function rechazarPostulacion(postulacion: PostulacionSolicitud) {
     postulaciones.value = postulaciones.value.map((item) =>
       item.id === postulacion.id ? { ...item, estado: 'rechazada' as const } : item,
     )
+    retrocederPaginaAlVolver.value = true
   } catch (err) {
     toast.add({
       severity: 'error',
@@ -507,6 +516,7 @@ async function cancelarSolicitud() {
   try {
     await solicitudesApi.cancelar(solicitud.value.id)
     cancelarVisible.value = false
+    retrocederPaginaAlVolver.value = true
     toast.add({ severity: 'success', summary: 'Solicitud cancelada', life: 3000 })
     await cargarTodo()
   } catch (err) {
@@ -560,6 +570,7 @@ async function reportarNoLlegada() {
     await solicitudesApi.reportarNoLlegada(solicitud.value.id, motivoReporte.value.trim())
     reportarVisible.value = false
     motivoReporte.value = ''
+    retrocederPaginaAlVolver.value = true
     toast.add({
       severity: 'success',
       summary: 'Reporte enviado',
@@ -595,6 +606,7 @@ async function rechazarOferta() {
     await solicitudesApi.rechazar(solicitud.value.id, motivoRechazo.value.trim())
     rechazarVisible.value = false
     motivoRechazo.value = ''
+    retrocederPaginaAlVolver.value = true
     toast.add({ severity: 'success', summary: 'Solicitud rechazada', life: 3000 })
     await cargarTodo()
   } catch (err) {
@@ -635,6 +647,7 @@ async function aceptarSolicitudDirigida() {
   try {
     solicitud.value = await solicitudesApi.aceptarSolicitudDirigida(solicitud.value.id)
     aceptarDirectaVisible.value = false
+    retrocederPaginaAlVolver.value = true
     toast.add({ severity: 'success', summary: 'Solicitud aceptada', life: 3500 })
     await cargarTodo()
   } catch (err) {
@@ -650,11 +663,13 @@ async function aceptarSolicitudDirigida() {
 }
 
 async function onCalificada() {
+  retrocederPaginaAlVolver.value = true
   await cargarTodo()
 }
 
 async function onCompletado() {
   completarVisible.value = false
+  retrocederPaginaAlVolver.value = true
   await cargarTodo()
 }
 

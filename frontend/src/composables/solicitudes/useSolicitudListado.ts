@@ -1,32 +1,84 @@
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
 import { solicitudesApi } from '../../services/solicitudes'
 import type { EstadoSolicitud, Solicitud } from '../../types/solicitudes'
 
-const LIMITE = 20
+export const SOLICITUDES_POR_PAGINA = 5
+const QUERY_RETROCEDER_PAGINA = 'retrocederPagina'
+
+function leerPagina(valor: unknown) {
+  const texto = Array.isArray(valor) ? valor[0] : valor
+  const pagina = Number(texto)
+  return Number.isInteger(pagina) && pagina > 0 ? pagina : 1
+}
 
 export function useSolicitudListado(esCliente: { value: boolean }) {
   const toast = useToast()
+  const route = useRoute()
+  const router = useRouter()
   const solicitudes = ref<Solicitud[]>([])
   const total = ref(0)
-  const page = ref(1)
+  const page = ref(leerPagina(route.query.page))
   const cargando = ref(false)
   const filtroEstado = ref<'todos' | EstadoSolicitud>('todos')
-  const totalPaginas = computed(() => Math.max(1, Math.ceil(total.value / LIMITE)))
+  let cargaActual = 0
+  const totalPaginas = computed(() =>
+    Math.max(1, Math.ceil(total.value / SOLICITUDES_POR_PAGINA)),
+  )
   const rutaApi = () => (esCliente.value ? '/solicitudes/mis' : '/solicitudes/recibidas')
 
-  async function cargar() {
+  function sincronizarPaginaUrl() {
+    const query = { ...route.query }
+    if (page.value > 1) query.page = String(page.value)
+    else delete query.page
+    delete query[QUERY_RETROCEDER_PAGINA]
+
+    const paginaUrl = page.value > 1 ? String(page.value) : undefined
+    if (route.query.page === paginaUrl && route.query[QUERY_RETROCEDER_PAGINA] === undefined) {
+      return
+    }
+    void router.replace({ query })
+  }
+
+  async function cargar(opciones: { retrocederSiVacia?: boolean } = {}) {
+    const idCarga = ++cargaActual
+    const retrocederSiVacia =
+      opciones.retrocederSiVacia ?? route.query[QUERY_RETROCEDER_PAGINA] === 'anterior'
     cargando.value = true
     try {
-      const respuesta = await solicitudesApi.listar(
-        rutaApi(),
-        page.value,
-        LIMITE,
-        filtroEstado.value === 'todos' ? undefined : filtroEstado.value,
-      )
-      solicitudes.value = respuesta.data
-      total.value = respuesta.total
+      while (true) {
+        const respuesta = await solicitudesApi.listar(
+          rutaApi(),
+          page.value,
+          SOLICITUDES_POR_PAGINA,
+          filtroEstado.value === 'todos' ? undefined : filtroEstado.value,
+        )
+        if (idCarga !== cargaActual) return
+        total.value = respuesta.total
+        const paginas = Math.max(
+          1,
+          Math.ceil(respuesta.total / SOLICITUDES_POR_PAGINA),
+        )
+        const paginaVacia = page.value > 1 && respuesta.data.length === 0
+
+        if (page.value > paginas || paginaVacia) {
+          const siguiente = retrocederSiVacia
+            ? Math.max(1, Math.min(page.value - 1, paginas))
+            : 1
+          if (siguiente !== page.value) {
+            page.value = siguiente
+            sincronizarPaginaUrl()
+            continue
+          }
+        }
+
+        solicitudes.value = respuesta.data
+        break
+      }
+      sincronizarPaginaUrl()
     } catch (error) {
+      if (idCarga !== cargaActual) return
       toast.add({
         severity: 'error',
         summary: 'Error',
@@ -37,22 +89,34 @@ export function useSolicitudListado(esCliente: { value: boolean }) {
       total.value = 0
     } finally {
       await new Promise((resolve) => setTimeout(resolve, 800))
-      cargando.value = false
+      if (idCarga === cargaActual) cargando.value = false
     }
   }
 
-  function cambiarFiltroEstado(estado: 'todos' | EstadoSolicitud) {
+  async function cambiarFiltroEstado(estado: 'todos' | EstadoSolicitud) {
     if (filtroEstado.value === estado) return
     filtroEstado.value = estado
     page.value = 1
-    void cargar()
+    sincronizarPaginaUrl()
+    await cargar({ retrocederSiVacia: false })
   }
 
-  function irPagina(siguiente: number) {
+  async function irPagina(siguiente: number) {
     if (siguiente < 1 || siguiente > totalPaginas.value || siguiente === page.value) return
     page.value = siguiente
-    void cargar()
+    sincronizarPaginaUrl()
+    await cargar()
   }
+
+  watch(
+    () => route.query.page,
+    (paginaUrl) => {
+      const siguiente = leerPagina(paginaUrl)
+      if (siguiente === page.value) return
+      page.value = siguiente
+      void cargar()
+    },
+  )
 
   return {
     solicitudes,

@@ -4,11 +4,12 @@ import { solicitudesApi } from '../../services/solicitudes'
 import type { Solicitud } from '../../types/solicitudes'
 
 type AccionSolicitud = 'rechazar' | 'cancelar'
+type OpcionesCarga = { retrocederSiVacia?: boolean }
 
 export function useSolicitudAcciones(
   solicitudActiva: Ref<Solicitud | null>,
   cerrarDetalle: () => void,
-  cargar: () => Promise<void>,
+  cargar: (opciones?: OpcionesCarga) => Promise<void>,
 ) {
   const toast = useToast()
   const confirmarAccionVisible = ref(false)
@@ -39,7 +40,7 @@ export function useSolicitudAcciones(
       }
       confirmarAccionVisible.value = false
       cerrarDetalle()
-      await cargar()
+      await cargar({ retrocederSiVacia: true })
     } catch (error) {
       toast.add({
         severity: 'error',

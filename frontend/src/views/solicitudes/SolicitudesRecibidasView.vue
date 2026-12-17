@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
+import Paginator, { type PageState } from 'primevue/paginator'
 import Skeleton from 'primevue/skeleton'
 import Textarea from 'primevue/textarea'
 import { useToast } from 'primevue/usetoast'
@@ -13,6 +14,7 @@ import ConfirmarCompletacionDialog from '../../components/solicitudes/ConfirmarC
 import ConfiguracionPendienteDialog from '../../components/onboarding/ConfiguracionPendienteDialog.vue'
 import { useRequiereConfiguracion } from '../../composables/auth/useOnboarding'
 import PostularDialog from '../../components/solicitudes/PostularDialog.vue'
+import { SOLICITUDES_POR_PAGINA } from '../../composables/solicitudes/useSolicitudListado'
 import { useSolicitudes } from '../../composables/solicitudes/useSolicitudes'
 import { limpiarNotificacionesNuevas } from '../../composables/notificaciones/useNotificaciones'
 import { useSolicitudEvents, type EventoSolicitud } from '../../composables/solicitudes/useSolicitudEvents'
@@ -24,6 +26,7 @@ import type { Solicitud } from '../../types/solicitudes'
 import { ofertaExpirada, tiempoRestanteOferta } from '../../utils/solicitudes'
 
 const router = useRouter()
+const listaRef = ref<HTMLElement | null>(null)
 const toast = useToast()
 const propuestaVisible = ref(false)
 const ofertaPostular = ref<Solicitud | null>(null)
@@ -41,7 +44,6 @@ const {
   cargando,
   total,
   page,
-  totalPaginas,
   solicitudActiva,
   confirmarAccionVisible,
   motivoRechazo,
@@ -74,7 +76,7 @@ function onSolicitudNueva(event: CustomEvent<EventoSolicitud>) {
     detail: `${cliente?.nombres ?? 'Un cliente'} quiere un servicio. Ábrela para responder.`,
     life: 6000,
   })
-  void cargar()
+  void cargar({ retrocederSiVacia: true })
 }
 
 const { estado: estadoConfiguracion, dialogoVisible: configuracionPendienteVisible, verificar } =
@@ -87,7 +89,11 @@ async function abrirPostulacion(solicitud: Solicitud) {
 }
 
 function verDetalle(solicitud: Solicitud) {
-  void router.push({ name: 'solicitud-detalle', params: { id: solicitud.id } })
+  void router.push({
+    name: 'solicitud-detalle',
+    params: { id: solicitud.id },
+    query: page.value > 1 ? { page: String(page.value) } : {},
+  })
 }
 
 function tarifaParaSolicitud(solicitud: Solicitud | null) {
@@ -118,7 +124,7 @@ async function aceptarSolicitudDirigida() {
       detail: 'Esta solicitud ya no está disponible para aceptar.',
       life: 3500,
     })
-    await cargar()
+    await cargar({ retrocederSiVacia: true })
     return
   }
   if (!tarifaParaSolicitud(solicitud)) {
@@ -135,7 +141,7 @@ async function aceptarSolicitudDirigida() {
     await solicitudesApi.aceptarSolicitudDirigida(solicitud.id)
     aceptarDirectaVisible.value = false
     toast.add({ severity: 'success', summary: 'Solicitud aceptada', life: 3500 })
-    await cargar()
+    await cargar({ retrocederSiVacia: true })
   } catch (err) {
     toast.add({
       severity: 'error',
@@ -173,7 +179,7 @@ async function cargarTarifasPropias() {
 
 useSolicitudEvents({
   nueva: onSolicitudNueva,
-  actualizada: () => void cargar(),
+  actualizada: () => void cargar({ retrocederSiVacia: true }),
 })
 
 limpiarNotificacionesNuevas()
@@ -186,6 +192,12 @@ onMounted(() => {
 onUnmounted(() => {
   if (reloj !== undefined) window.clearInterval(reloj)
 })
+
+async function cambiarPagina(evento: PageState) {
+  await irPagina(evento.page + 1)
+  await nextTick()
+  listaRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
 </script>
 
 <template>
@@ -202,7 +214,7 @@ onUnmounted(() => {
         <p class="text-sm text-muted">Aún no has recibido solicitudes de servicios.</p>
       </div>
 
-      <div v-else class="flex flex-col gap-3">
+      <div v-else ref="listaRef" class="flex flex-col gap-3">
         <div
           v-for="item in cargando ? placeholders : solicitudes"
           :key="item.id"
@@ -230,25 +242,15 @@ onUnmounted(() => {
           />
         </div>
 
-        <div v-if="total > 0" class="mt-4 flex items-center justify-center gap-3">
-          <Button
-            icon="pi pi-chevron-left"
-            severity="secondary"
-            variant="outlined"
-            :disabled="page <= 1"
-            aria-label="Página anterior"
-            @click="irPagina(page - 1)"
-          />
-          <span class="text-sm text-muted">Página {{ page }} de {{ totalPaginas }}</span>
-          <Button
-            icon="pi pi-chevron-right"
-            severity="secondary"
-            variant="outlined"
-            :disabled="page >= totalPaginas"
-            aria-label="Página siguiente"
-            @click="irPagina(page + 1)"
-          />
-        </div>
+        <Paginator
+          v-if="total > SOLICITUDES_POR_PAGINA"
+          :first="(page - 1) * SOLICITUDES_POR_PAGINA"
+          :rows="SOLICITUDES_POR_PAGINA"
+          :total-records="total"
+          template="PrevPageLink PageLinks NextPageLink"
+          class="mt-5"
+          @page="cambiarPagina"
+        />
       </div>
 
       <ConfiguracionPendienteDialog

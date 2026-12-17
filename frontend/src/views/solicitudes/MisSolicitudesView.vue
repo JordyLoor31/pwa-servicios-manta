@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { defineAsyncComponent, ref } from 'vue'
+import { defineAsyncComponent, nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
+import Paginator, { type PageState } from 'primevue/paginator'
 import Skeleton from 'primevue/skeleton'
 import SelectButton from 'primevue/selectbutton'
 import Tag from 'primevue/tag'
@@ -10,6 +11,7 @@ import AppPageHeader from '../../components/layout/AppPageHeader.vue'
 import ConfiguracionPendienteDialog from '../../components/onboarding/ConfiguracionPendienteDialog.vue'
 import { useRequiereConfiguracion } from '../../composables/auth/useOnboarding'
 import CalificarServicioDialog from '../../components/solicitudes/CalificarServicioDialog.vue'
+import { SOLICITUDES_POR_PAGINA } from '../../composables/solicitudes/useSolicitudListado'
 import { useSolicitudes } from '../../composables/solicitudes/useSolicitudes'
 import type { EstadoSolicitud, Solicitud } from '../../types/solicitudes'
 import {
@@ -21,13 +23,13 @@ import {
 import { useSolicitudEvents } from '../../composables/solicitudes/useSolicitudEvents'
 
 const router = useRouter()
+const listaRef = ref<HTMLElement | null>(null)
 
 const {
   solicitudes,
   cargando,
   total,
   page,
-  totalPaginas,
   filtroEstado,
   formAbierto,
   cambiarFiltroEstado,
@@ -67,12 +69,20 @@ const FRECUENCIAS: { valor: 'todos' | EstadoSolicitud; label: string }[] = [
 const placeholders = Array.from({ length: 3 }, (_, i) => ({ id: `skeleton-${i}` }))
 
 async function onCreada(creada: Solicitud) {
-  await cargar()
-  await router.push({ name: 'solicitud-detalle', params: { id: creada.id } })
+  await cargar({ retrocederSiVacia: true })
+  await router.push({
+    name: 'solicitud-detalle',
+    params: { id: creada.id },
+    query: page.value > 1 ? { page: String(page.value) } : {},
+  })
 }
 
 function abrirDetalle(solicitud: Solicitud) {
-  void router.push({ name: 'solicitud-detalle', params: { id: solicitud.id } })
+  void router.push({
+    name: 'solicitud-detalle',
+    params: { id: solicitud.id },
+    query: page.value > 1 ? { page: String(page.value) } : {},
+  })
 }
 
 function abrirCalificar(solicitud: Solicitud) {
@@ -85,10 +95,16 @@ function cerrarCalificar() {
 }
 
 async function onCalificada() {
-  await cargar()
+  await cargar({ retrocederSiVacia: true })
 }
 
-useSolicitudEvents({ actualizada: () => void cargar() })
+useSolicitudEvents({ actualizada: () => void cargar({ retrocederSiVacia: true }) })
+
+async function cambiarPagina(evento: PageState) {
+  await irPagina(evento.page + 1)
+  await nextTick()
+  listaRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
 </script>
 
 <template>
@@ -122,7 +138,7 @@ useSolicitudEvents({ actualizada: () => void cargar() })
         <Button label="Solicitar mi primer servicio" icon="pi pi-plus" class="mt-3" @click="nuevaSolicitud" />
       </div>
 
-      <div v-else class="flex flex-col gap-3">
+      <div v-else ref="listaRef" class="flex flex-col gap-3">
         <div
           v-for="item in cargando ? placeholders : solicitudes"
           :key="item.id"
@@ -199,25 +215,15 @@ useSolicitudEvents({ actualizada: () => void cargar() })
           </template>
         </div>
 
-        <div v-if="total > 0" class="mt-4 flex items-center justify-center gap-3">
-          <Button
-            icon="pi pi-chevron-left"
-            severity="secondary"
-            variant="outlined"
-            :disabled="page <= 1"
-            aria-label="Página anterior"
-            @click="irPagina(page - 1)"
-          />
-          <span class="text-sm text-muted">Página {{ page }} de {{ totalPaginas }}</span>
-          <Button
-            icon="pi pi-chevron-right"
-            severity="secondary"
-            variant="outlined"
-            :disabled="page >= totalPaginas"
-            aria-label="Página siguiente"
-            @click="irPagina(page + 1)"
-          />
-        </div>
+        <Paginator
+          v-if="total > SOLICITUDES_POR_PAGINA"
+          :first="(page - 1) * SOLICITUDES_POR_PAGINA"
+          :rows="SOLICITUDES_POR_PAGINA"
+          :total-records="total"
+          template="PrevPageLink PageLinks NextPageLink"
+          class="mt-5"
+          @page="cambiarPagina"
+        />
       </div>
 
       <NuevaSolicitudDialog v-if="formularioMontado" v-model:visible="formAbierto" @creada="onCreada" />
