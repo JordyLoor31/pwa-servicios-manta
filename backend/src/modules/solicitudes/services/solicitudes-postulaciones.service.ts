@@ -220,7 +220,7 @@ export class SolicitudesPostulacionesService {
     tecnicoId: string,
     perfil: Pick<PerfilTecnico, 'radio_cobertura_km'>,
   ) {
-    const mensajeNoVerificable = 'No se puede verificar que el técnico cubra esa dirección';
+    const mensajeNoVerificable = 'No se puede verificar que el técnico cubra esa dirección.';
     const radioCoberturaKm = perfil.radio_cobertura_km;
     if (
       typeof radioCoberturaKm !== 'number' ||
@@ -259,8 +259,15 @@ export class SolicitudesPostulacionesService {
       throw new BadRequestException(mensajeNoVerificable);
     }
     if (distanciaKm > radioCoberturaKm) {
+      const distanciaFormateada = distanciaKm.toLocaleString('es-ES', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+      const radioFormateado = radioCoberturaKm.toLocaleString('es-ES', {
+        maximumFractionDigits: 2,
+      });
       throw new BadRequestException(
-        `La ubicación del cliente está a ${distanciaKm.toFixed(2)} km de tu dirección y supera tu radio de cobertura de ${radioCoberturaKm} km.`,
+        `La dirección del servicio está a ${distanciaFormateada} km de la dirección del técnico y supera su radio de cobertura de ${radioFormateado} km.`,
       );
     }
   }

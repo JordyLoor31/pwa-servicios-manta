@@ -12,7 +12,7 @@ import { SolicitudesConsultaService } from './solicitudes-consulta.service';
 import { SolicitudesNotificacionesService } from './solicitudes-notificaciones.service';
 
 const tecnicoId = 'tecnico-1';
-const mensajeNoVerificable = 'No se puede verificar que el técnico cubra esa dirección';
+const mensajeNoVerificable = 'No se puede verificar que el técnico cubra esa dirección.';
 
 function repository<T extends ObjectLiteral>() {
   return {} as unknown as Repository<T>;
@@ -147,7 +147,9 @@ describe('SolicitudesPostulacionesService directed coverage', () => {
         tecnicoId,
         { radio_cobertura_km: 1.11 },
       ),
-    ).rejects.toThrow('supera tu radio de cobertura');
+    ).rejects.toThrow(
+      'La dirección del servicio está a 1,11 km de la dirección del técnico y supera su radio de cobertura de 1,11 km.',
+    );
   });
 
   it('accepts a request within the configured coverage radius', async () => {
