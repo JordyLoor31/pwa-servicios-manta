@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { RouterLink } from 'vue-router'
+import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Rating from 'primevue/rating'
 import Tag from 'primevue/tag'
@@ -9,6 +9,7 @@ const props = defineProps<{
   tecnico: TecnicoExploracion
   cargandoSolicitud?: boolean
 }>()
+const router = useRouter()
 const emit = defineEmits<{ solicitar: [tecnico: TecnicoExploracion] }>()
 
 function precio(valor: number) {
@@ -17,6 +18,10 @@ function precio(valor: number) {
 
 function distancia(valor: number) {
   return new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 }).format(valor)
+}
+
+function verPerfil() {
+  void router.push({ name: 'tecnico-publico', params: { id: props.tecnico.id } })
 }
 </script>
 
@@ -94,9 +99,13 @@ function distancia(valor: number) {
     </div>
 
     <div class="mt-auto flex flex-wrap gap-2 pt-5">
-      <RouterLink :to="{ name: 'tecnico-publico', params: { id: props.tecnico.id } }" class="flex-1">
-        <Button label="Ver perfil" severity="secondary" variant="outlined" class="w-full" />
-      </RouterLink>
+      <Button
+        label="Ver perfil"
+        severity="secondary"
+        variant="outlined"
+        class="flex-1"
+        @click="verPerfil"
+      />
       <Button
         label="Solicitar"
         icon="pi pi-send"

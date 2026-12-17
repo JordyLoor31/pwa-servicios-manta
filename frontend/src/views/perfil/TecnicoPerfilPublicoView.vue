@@ -173,11 +173,17 @@ onBeforeUnmount(() => {
         <span class="text-lg font-semibold text-ink">CamelloApp</span>
       </RouterLink>
       <div class="flex items-center gap-2">
-        <RouterLink :to="{ name: 'login', query: { redirect: route.fullPath } }">
-          <Button label="Iniciar sesión" size="small" severity="secondary" variant="outlined" />
+        <RouterLink
+          :to="{ name: 'login', query: { redirect: route.fullPath } }"
+          class="inline-flex items-center rounded-lg border border-pacific px-3 py-2 text-sm font-medium text-pacific transition-colors hover:bg-pacific/5"
+        >
+          Iniciar sesión
         </RouterLink>
-        <RouterLink :to="{ name: 'registro', query: { redirect: route.fullPath } }">
-          <Button label="Registrarse" size="small" />
+        <RouterLink
+          :to="{ name: 'registro', query: { redirect: route.fullPath } }"
+          class="inline-flex items-center rounded-lg bg-pacific px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-pacific/90"
+        >
+          Registrarse
         </RouterLink>
       </div>
     </header>

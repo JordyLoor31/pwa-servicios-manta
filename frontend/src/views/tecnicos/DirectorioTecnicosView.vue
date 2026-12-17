@@ -84,7 +84,8 @@ function leerTexto(valor: unknown) {
 function leerFiltrosDesdeUrl() {
   const query = route.query
   categoriaId.value = leerTexto(query.categoria_id) || null
-  const puntuacion = Number(leerTexto(query.calificacion_min))
+  const puntuacionTexto = leerTexto(query.calificacion_min)
+  const puntuacion = puntuacionTexto ? Number(puntuacionTexto) : Number.NaN
   calificacionMin.value =
     Number.isFinite(puntuacion) && puntuacion >= 0 && puntuacion <= 5 ? puntuacion : null
   verificado.value = leerTexto(query.verificado) === 'true'
@@ -170,7 +171,10 @@ async function cargar() {
     const respuesta = await perfilTecnicoApi.explorar(filtros)
     tecnicos.value = respuesta.data
     total.value = respuesta.total
-    if (respuesta.page !== pagina.value) pagina.value = respuesta.page
+    if (respuesta.page !== pagina.value) {
+      pagina.value = respuesta.page
+      void router.replace({ query: queryFiltros() })
+    }
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'No se pudo cargar el directorio de técnicos.'
     tecnicos.value = []
@@ -231,6 +235,13 @@ async function iniciar() {
   }
   leerFiltrosDesdeUrl()
   queryInicializada.value = true
+  if (
+    serializarQuery(route.query as Record<string, unknown>) !==
+    serializarQuery(queryFiltros())
+  ) {
+    await router.replace({ query: queryFiltros() })
+    return
+  }
   await cargar()
 }
 
