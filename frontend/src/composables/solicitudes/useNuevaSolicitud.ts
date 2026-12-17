@@ -1,7 +1,10 @@
-import { computed, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import { categoriasApi } from '../../services/categorias'
-import { solicitudesApi } from '../../services/solicitudes'
+import {
+  solicitudesApi,
+  type VerificacionCobertura,
+} from '../../services/solicitudes'
 import { useDirecciones } from '../direcciones/useDirecciones'
 import type { CategoriaServicio } from '../../types/categorias'
 import type {
@@ -42,6 +45,12 @@ export function useNuevaSolicitud(
   const direccionSeleccionadaId = ref('')
   const direccionLatitud = ref<number | undefined>()
   const direccionLongitud = ref<number | undefined>()
+  const verificacionCobertura = ref<VerificacionCobertura | null>(null)
+  const estadoVerificacionCobertura = ref<'inactiva' | 'verificando' | 'respondida' | 'fallo'>(
+    'inactiva',
+  )
+  let temporizadorCobertura: ReturnType<typeof setTimeout> | undefined
+  let idVerificacionCobertura = 0
   const tecnicoPreseleccionado = computed(obtenerTecnicoPreseleccionado)
   const esSolicitudDirigida = computed(() => Boolean(tecnicoPreseleccionado.value))
   const categoriasDirigidas = computed(() => {
@@ -230,16 +239,79 @@ export function useNuevaSolicitud(
     },
   )
 
-  watch(direccionSeleccionadaId, (id) => {
-    const direccion = direcciones.value.find((d) => d.id === id)
-    if (direccion) {
-      form.value.direccion = direccion.direccion_texto
-      direccionLatitud.value = direccion.latitud
-      direccionLongitud.value = direccion.longitud
+  function cancelarVerificacionCobertura() {
+    if (temporizadorCobertura) clearTimeout(temporizadorCobertura)
+    temporizadorCobertura = undefined
+    idVerificacionCobertura += 1
+    verificacionCobertura.value = null
+    estadoVerificacionCobertura.value = 'inactiva'
+  }
+
+  function programarVerificacionCobertura() {
+    if (temporizadorCobertura) clearTimeout(temporizadorCobertura)
+    temporizadorCobertura = undefined
+    const idActual = ++idVerificacionCobertura
+    verificacionCobertura.value = null
+
+    if (
+      !esSolicitudDirigida.value ||
+      !direccionSeleccionadaId.value ||
+      typeof direccionLatitud.value !== 'number' ||
+      !Number.isFinite(direccionLatitud.value) ||
+      typeof direccionLongitud.value !== 'number' ||
+      !Number.isFinite(direccionLongitud.value)
+    ) {
+      estadoVerificacionCobertura.value = 'inactiva'
+      return
     }
-  })
+
+    const tecnicoId = tecnicoPreseleccionado.value?.id
+    if (!tecnicoId) {
+      estadoVerificacionCobertura.value = 'inactiva'
+      return
+    }
+
+    const latitud = direccionLatitud.value
+    const longitud = direccionLongitud.value
+    estadoVerificacionCobertura.value = 'verificando'
+    temporizadorCobertura = setTimeout(async () => {
+      try {
+        const resultado = await solicitudesApi.verificarCobertura(
+          tecnicoId,
+          latitud,
+          longitud,
+        )
+        if (idActual !== idVerificacionCobertura) return
+        verificacionCobertura.value = resultado
+        estadoVerificacionCobertura.value = 'respondida'
+      } catch {
+        if (idActual !== idVerificacionCobertura) return
+        estadoVerificacionCobertura.value = 'fallo'
+      }
+    }, 400)
+  }
+
+  watch(
+    [direccionSeleccionadaId, () => tecnicoPreseleccionado.value?.id],
+    ([id]) => {
+      const direccion = direcciones.value.find((d) => d.id === id)
+      if (direccion) {
+        form.value.direccion = direccion.direccion_texto
+        direccionLatitud.value = direccion.latitud
+        direccionLongitud.value = direccion.longitud
+      } else {
+        form.value.direccion = ''
+        direccionLatitud.value = undefined
+        direccionLongitud.value = undefined
+      }
+      programarVerificacionCobertura()
+    },
+  )
+
+  onScopeDispose(cancelarVerificacionCobertura)
 
   function iniciar() {
+    cancelarVerificacionCobertura()
     const tecnico = tecnicoPreseleccionado.value
     form.value = { tecnico_id: tecnico?.id ?? '', descripcion: '', direccion: '' }
     categoriasSeleccionadas.value = []
@@ -302,6 +374,7 @@ export function useNuevaSolicitud(
   }
 
   function quitarTecnicoDirigido() {
+    cancelarVerificacionCobertura()
     form.value.tecnico_id = ''
     categoriasSeleccionadas.value = []
     categoriasTags.value = []
@@ -322,6 +395,15 @@ export function useNuevaSolicitud(
   }
 
   async function crear(): Promise<Solicitud | null> {
+    if (
+      esSolicitudDirigida.value &&
+      (estadoVerificacionCobertura.value === 'verificando' ||
+        (estadoVerificacionCobertura.value === 'respondida' &&
+          verificacionCobertura.value?.cubre === false))
+    ) {
+      return null
+    }
+
     const descripcion = form.value.descripcion.trim()
     const cantidadCategorias = new Set([
       ...categoriasSeleccionadas.value,
@@ -473,6 +555,8 @@ export function useNuevaSolicitud(
     form,
     direcciones,
     direccionSeleccionadaId,
+    verificacionCobertura,
+    estadoVerificacionCobertura,
     tecnicoPreseleccionado,
     esSolicitudDirigida,
     categoriasDirigidas,
@@ -493,5 +577,6 @@ export function useNuevaSolicitud(
     seleccionarCategoriaDirigida,
     seleccionarTipoDirigido,
     quitarTecnicoDirigido,
+    cancelarVerificacionCobertura,
   }
 }

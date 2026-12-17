@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, ref, watch } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
 import DatePicker from 'primevue/datepicker'
@@ -20,6 +20,7 @@ const props = defineProps<{
   visible: boolean
   tecnicoPreseleccionado?: TecnicoSolicitudPreseleccionado | null
 }>()
+const router = useRouter()
 const emit = defineEmits<{
   'update:visible': [visible: boolean]
   creada: [solicitud: Solicitud]
@@ -39,6 +40,7 @@ function etiquetaDireccion(direccion: Direccion) {
 }
 
 function cerrar() {
+  cancelarVerificacionCobertura()
   emit('update:visible', false)
 }
 
@@ -66,6 +68,8 @@ const {
   form,
   direcciones,
   direccionSeleccionadaId,
+  verificacionCobertura,
+  estadoVerificacionCobertura,
   iniciar,
   crear: crearSolicitud,
   actualizarServicios,
@@ -75,7 +79,31 @@ const {
   seleccionarCategoriaDirigida,
   seleccionarTipoDirigido,
   quitarTecnicoDirigido,
+  cancelarVerificacionCobertura,
 } = useNuevaSolicitud(() => tecnicoActual.value)
+
+const avisoCobertura = computed(() => {
+  if (estadoVerificacionCobertura.value === 'fallo') {
+    return 'No pudimos verificar la cobertura ahora; se validará al enviar.'
+  }
+  const resultado = verificacionCobertura.value
+  if (!resultado || resultado.cubre) return ''
+  if (
+    resultado.motivo === 'fuera_de_rango' &&
+    resultado.distancia_km !== null &&
+    resultado.radio_km !== null
+  ) {
+    const formato = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 })
+    return `Este técnico está a ${formato.format(resultado.distancia_km)} km de esa dirección y su radio de cobertura es de ${formato.format(resultado.radio_km)} km.`
+  }
+  return 'No se puede verificar que este técnico cubra esa dirección.'
+})
+
+const coberturaNoVerificada = computed(
+  () =>
+    estadoVerificacionCobertura.value === 'respondida' &&
+    verificacionCobertura.value?.cubre === false,
+)
 
 // immediate: el diálogo puede montarse ya abierto cuando se carga de forma diferida.
 watch(
@@ -93,6 +121,17 @@ function quitarTecnico() {
   tecnicoActual.value = null
   quitarTecnicoDirigido()
   emit('quitar-tecnico')
+}
+
+function elegirOtraDireccion() {
+  const selector = document.getElementById('direccion')
+  selector?.focus()
+  selector?.click()
+}
+
+function buscarOtroTecnico() {
+  cerrar()
+  void router.push('/directorio')
 }
 
 function moneda(valor: number) {
@@ -366,6 +405,40 @@ async function submit() {
             </div>
           </template>
         </Select>
+        <Message
+          v-if="coberturaNoVerificada"
+          severity="warn"
+          :closable="false"
+          size="small"
+        >
+          <div class="flex flex-col gap-2">
+            <span>{{ avisoCobertura }}</span>
+            <div class="flex flex-wrap gap-2">
+              <Button
+                label="Elegir otra dirección"
+                size="small"
+                severity="warn"
+                variant="text"
+                @click="elegirOtraDireccion"
+              />
+              <Button
+                label="Buscar otro técnico"
+                size="small"
+                severity="warn"
+                variant="text"
+                @click="buscarOtroTecnico"
+              />
+            </div>
+          </div>
+        </Message>
+        <Message
+          v-else-if="estadoVerificacionCobertura === 'fallo'"
+          severity="info"
+          :closable="false"
+          size="small"
+        >
+          {{ avisoCobertura }}
+        </Message>
         <p v-if="direcciones.length > 0 && !direccionSeleccionadaId" class="text-xs text-muted">
           Selecciona una dirección para que al técnico le aparezca.
         </p>
@@ -380,7 +453,13 @@ async function submit() {
     <template #footer>
       <div class="flex justify-end gap-2">
         <Button label="Cancelar" severity="secondary" @click="cerrar" />
-        <Button label="Enviar solicitud" icon="pi pi-send" :loading="enviando" @click="submit" />
+        <Button
+          :label="estadoVerificacionCobertura === 'verificando' ? 'Verificando cobertura…' : 'Enviar solicitud'"
+          :icon="estadoVerificacionCobertura === 'verificando' ? 'pi pi-spin pi-spinner' : 'pi pi-send'"
+          :loading="enviando"
+          :disabled="enviando || estadoVerificacionCobertura === 'verificando' || coberturaNoVerificada"
+          @click="submit"
+        />
       </div>
     </template>
   </Dialog>

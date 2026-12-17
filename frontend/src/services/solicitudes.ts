@@ -7,6 +7,21 @@ import type {
   TecnicoDirectorio,
 } from '../types/solicitudes'
 
+export type MotivoVerificacionCobertura =
+  | 'ok'
+  | 'sin_radio'
+  | 'sin_direccion'
+  | 'sin_coordenadas'
+  | 'fuera_de_rango'
+  | 'tecnico_inactivo'
+
+export interface VerificacionCobertura {
+  cubre: boolean
+  motivo: MotivoVerificacionCobertura
+  distancia_km: number | null
+  radio_km: number | null
+}
+
 export const solicitudesApi = {
   listarReportesNoLlegada() {
     return api.get<ReporteNoLlegada[]>('/solicitudes/admin/reportes-no-llegada')
@@ -20,6 +35,17 @@ export const solicitudesApi = {
 
   obtener(id: string) {
     return api.get<Solicitud>(`/solicitudes/${id}`)
+  },
+
+  verificarCobertura(tecnicoId: string, latitud: number, longitud: number) {
+    const parametros = new URLSearchParams({
+      tecnico_id: tecnicoId,
+      lat: String(latitud),
+      lng: String(longitud),
+    })
+    return api.get<VerificacionCobertura>(
+      `/solicitudes/verificar-cobertura?${parametros.toString()}`,
+    )
   },
 
   crear(payload: CrearSolicitudPayload, idempotencyKey?: string) {
