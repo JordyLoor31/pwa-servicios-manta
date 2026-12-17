@@ -6,7 +6,6 @@ export interface FilaDirectorio {
   id: string;
   nombres: string;
   apellidos: string;
-  email: string;
   verificado: boolean;
   calificacion_promedio: string | number;
   total_servicios_completados: string | number;

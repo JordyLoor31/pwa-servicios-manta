@@ -113,7 +113,6 @@ export interface TecnicoDirectorio {
   id: string
   nombres: string
   apellidos: string
-  email: string
   verificado: boolean
   calificacion_promedio: number
   total_servicios_completados: number

@@ -35,7 +35,6 @@ export class PerfilesTecnicoConsultaService {
         'u.id AS id',
         'u.nombres AS nombres',
         'u.apellidos AS apellidos',
-        'u.email AS email',
         'p.verificado AS verificado',
         'p.calificacion_promedio AS calificacion_promedio',
         'p.total_servicios_completados AS total_servicios_completados',
@@ -47,7 +46,6 @@ export class PerfilesTecnicoConsultaService {
         id: string;
         nombres: string;
         apellidos: string;
-        email: string;
         verificado: boolean;
         calificacion_promedio: string | number;
         total_servicios_completados: string | number;
@@ -132,7 +130,11 @@ export class PerfilesTecnicoConsultaService {
         estado: true,
       },
     });
-    if (!usuario || usuario.rol !== RolUsuario.TECNICO) {
+    if (
+      !usuario ||
+      usuario.rol !== RolUsuario.TECNICO ||
+      usuario.estado !== EstadoUsuario.ACTIVO
+    ) {
       throw new NotFoundException('Técnico no encontrado');
     }
 

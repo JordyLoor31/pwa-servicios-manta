@@ -49,7 +49,6 @@ export class PerfilesTecnicoDisponibilidadService {
         id: string;
         nombres: string;
         apellidos: string;
-        email: string;
         verificado: boolean;
         calificacion_promedio: string | number;
         total_servicios_completados: string | number;
@@ -66,7 +65,6 @@ export class PerfilesTecnicoDisponibilidadService {
         id: string;
         nombres: string;
         apellidos: string;
-        email: string;
         verificado: boolean;
         calificacion_promedio: string | number;
         total_servicios_completados: string | number;
@@ -84,7 +82,6 @@ export class PerfilesTecnicoDisponibilidadService {
         id: string;
         nombres: string;
         apellidos: string;
-        email: string;
         verificado: boolean;
         calificacion_promedio: string | number;
         total_servicios_completados: string | number;
@@ -242,7 +239,6 @@ export class PerfilesTecnicoDisponibilidadService {
         'u.id AS id',
         'u.nombres AS nombres',
         'u.apellidos AS apellidos',
-        'u.email AS email',
         'p.verificado AS verificado',
         'p.calificacion_promedio AS calificacion_promedio',
         'p.total_servicios_completados AS total_servicios_completados',

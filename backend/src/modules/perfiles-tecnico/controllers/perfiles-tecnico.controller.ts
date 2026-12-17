@@ -260,9 +260,13 @@ export class PerfilesTecnicoController {
     return this.perfilesTecnicoService.eliminarDisponibilidad(usuarioId);
   }
 
-  @Public()
+  @Roles(RolUsuario.TECNICO, RolUsuario.ADMIN)
   @Get(':usuarioId/certificaciones')
-  obtenerCertificaciones(@Param('usuarioId', ParseUUIDPipe) usuarioId: string) {
+  obtenerCertificaciones(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('usuarioId', ParseUUIDPipe) usuarioId: string,
+  ) {
+    this.asegurarPropioOAdmin(user, usuarioId);
     return this.perfilesTecnicoService.obtenerCertificaciones(usuarioId);
   }
 
