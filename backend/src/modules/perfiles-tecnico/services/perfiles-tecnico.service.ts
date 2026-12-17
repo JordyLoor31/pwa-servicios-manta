@@ -14,6 +14,7 @@ import { PerfilesTecnicoCategoriasService } from './perfiles-tecnico-categorias.
 import { PerfilesTecnicoTarifasService } from './perfiles-tecnico-tarifas.service';
 import { PerfilesTecnicoCertificacionesService } from './perfiles-tecnico-certificaciones.service';
 import { toPublic } from './perfiles-tecnico.helpers';
+import { ExplorarTecnicosDto } from '../dtos/explorar-tecnicos.dto';
 
 @Injectable()
 export class PerfilesTecnicoService {
@@ -56,6 +57,10 @@ export class PerfilesTecnicoService {
 
   async directorioPublic() {
     return this.consultaService.directorioPublic();
+  }
+
+  async explorar(dto: ExplorarTecnicosDto) {
+    return this.consultaService.explorar(dto);
   }
 
   async disponiblesPublic(dia: number, hora: string, categorias: string[] = []) {

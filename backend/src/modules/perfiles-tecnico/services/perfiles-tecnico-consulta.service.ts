@@ -2,10 +2,19 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { PerfilTecnico } from '../entities/perfil-tecnico.entity';
+import { CategoriaServicio } from '../../categorias/entities/categoria-servicio.entity';
+import { Direccion } from '../../direcciones/entities/direccion.entity';
+import { TarifaTecnico } from '../entities/tarifa-tecnico.entity';
+import { TecnicoCategoria } from '../entities/tecnico-categoria.entity';
 import { Usuario, EstadoUsuario, RolUsuario } from '../../usuarios/entities/usuario.entity';
 import { CertificacionTecnico, EstadoCertificacion } from '../entities/certificacion-tecnico.entity';
 import { CalificacionTecnico } from '../../solicitudes/entities/calificacion-tecnico.entity';
 import { EstadoSolicitud, Solicitud } from '../../solicitudes/entities/solicitud.entity';
+import {
+  ExplorarTecnicosDto,
+  OrdenExplorarTecnicos,
+} from '../dtos/explorar-tecnicos.dto';
+import { calcularDistanciaKm } from '../../solicitudes/utils/geo';
 import { PerfilesTecnicoCategoriasService } from './perfiles-tecnico-categorias.service';
 import { PerfilesTecnicoCertificacionesService } from './perfiles-tecnico-certificaciones.service';
 import { PerfilesTecnicoTarifasService } from './perfiles-tecnico-tarifas.service';
@@ -51,6 +60,194 @@ export class PerfilesTecnicoConsultaService {
         total_servicios_completados: string | number;
       }>();
     return toDirectorio(filas);
+  }
+
+  async explorar(dto: ExplorarTecnicosDto) {
+    const consulta = this.perfilesRepository
+      .createQueryBuilder('p')
+      .innerJoin(Usuario, 'u', 'u.id = p.usuario_id')
+      .innerJoin(TecnicoCategoria, 'tc', 'tc.tecnico_id = u.id')
+      .innerJoin(
+        CategoriaServicio,
+        'categoria',
+        'categoria.id = tc.categoria_id AND categoria.activa = true',
+      )
+      .leftJoin(
+        (subConsulta) =>
+          subConsulta
+            .select('calificacion.tecnico_id', 'tecnico_id')
+            .addSelect('COUNT(*)', 'total_calificaciones')
+            .from(CalificacionTecnico, 'calificacion')
+            .groupBy('calificacion.tecnico_id'),
+        'conteo_calificaciones',
+        'conteo_calificaciones.tecnico_id = u.id',
+      )
+      .leftJoin(
+        Direccion,
+        'direccion',
+        'direccion.usuario_id = u.id AND direccion.es_principal = true',
+      )
+      .select([
+        'u.id AS id',
+        'u.nombres AS nombres',
+        'u.apellidos AS apellidos',
+        'u.avatar_url AS avatar_url',
+        'p.verificado AS verificado',
+        'p.calificacion_promedio AS calificacion_promedio',
+        'p.total_servicios_completados AS total_servicios_completados',
+        'p.anios_experiencia AS anios_experiencia',
+        'p.radio_cobertura_km AS radio_cobertura_km',
+        'direccion.latitud AS latitud',
+        'direccion.longitud AS longitud',
+        'COALESCE(conteo_calificaciones.total_calificaciones, 0) AS total_calificaciones',
+        "jsonb_agg(DISTINCT jsonb_build_object('id', categoria.id, 'nombre', categoria.nombre, 'icono', categoria.icono)) AS categorias",
+      ])
+      .addSelect(
+        (subConsulta) => {
+          const tarifaMinima = subConsulta
+            .select('MIN(tarifa.precio)')
+            .from(TarifaTecnico, 'tarifa')
+            .innerJoin(
+              CategoriaServicio,
+              'categoria_tarifa',
+              'categoria_tarifa.id = tarifa.categoria_id AND categoria_tarifa.activa = true',
+            )
+            .where('tarifa.tecnico_id = u.id');
+          if (dto.categoria_id) {
+            tarifaMinima.andWhere('tarifa.categoria_id = :categoriaId');
+          }
+          return tarifaMinima;
+        },
+        'tarifa_desde',
+      )
+      .where('u.rol = :rol', { rol: RolUsuario.TECNICO })
+      .andWhere('u.estado = :estado', { estado: EstadoUsuario.ACTIVO })
+      .groupBy('u.id')
+      .addGroupBy('u.nombres')
+      .addGroupBy('u.apellidos')
+      .addGroupBy('u.avatar_url')
+      .addGroupBy('p.verificado')
+      .addGroupBy('p.calificacion_promedio')
+      .addGroupBy('p.total_servicios_completados')
+      .addGroupBy('p.anios_experiencia')
+      .addGroupBy('p.radio_cobertura_km')
+      .addGroupBy('direccion.latitud')
+      .addGroupBy('direccion.longitud')
+      .addGroupBy('conteo_calificaciones.total_calificaciones');
+
+    if (dto.categoria_id) {
+      consulta
+        .andWhere(
+          `EXISTS (
+            SELECT 1
+            FROM tecnico_categoria tc_filtro
+            INNER JOIN categorias_servicio categoria_filtro
+              ON categoria_filtro.id = tc_filtro.categoria_id
+            WHERE tc_filtro.tecnico_id = u.id
+              AND tc_filtro.categoria_id = :categoriaId
+              AND categoria_filtro.activa = true
+          )`,
+          { categoriaId: dto.categoria_id },
+        )
+        .setParameter('categoriaId', dto.categoria_id);
+    }
+    if (dto.calificacion_min !== undefined) {
+      consulta.andWhere('p.calificacion_promedio >= :calificacionMin', {
+        calificacionMin: dto.calificacion_min,
+      });
+    }
+    if (dto.verificado !== undefined) {
+      consulta.andWhere('p.verificado = :verificado', { verificado: dto.verificado });
+    }
+    if (dto.q?.trim()) {
+      consulta.andWhere('(u.nombres ILIKE :q OR u.apellidos ILIKE :q)', {
+        q: `%${dto.q.trim()}%`,
+      });
+    }
+
+    const filas = await consulta.getRawMany<{
+      id: string;
+      nombres: string;
+      apellidos: string;
+      avatar_url: string | null;
+      verificado: boolean;
+      calificacion_promedio: string | number;
+      total_calificaciones: string | number;
+      total_servicios_completados: string | number;
+      anios_experiencia: string | number | null;
+      radio_cobertura_km: string | number | null;
+      categorias: { id: string; nombre: string; icono: string | null }[];
+      tarifa_desde: string | number | null;
+      latitud: string | number | null;
+      longitud: string | number | null;
+    }>();
+    const tecnicos = filas.map((fila) => {
+      const radioCobertura =
+        fila.radio_cobertura_km === null ? null : Number(fila.radio_cobertura_km);
+      const distancia =
+        dto.lat === undefined ||
+        dto.lng === undefined ||
+        fila.latitud === null ||
+        fila.longitud === null
+          ? null
+          : calcularDistanciaKm(dto.lat, dto.lng, fila.latitud, fila.longitud);
+      return {
+        id: fila.id,
+        nombres: fila.nombres,
+        apellidos: fila.apellidos,
+        avatar_url: fila.avatar_url,
+        verificado: fila.verificado,
+        calificacion_promedio: Number(fila.calificacion_promedio),
+        total_calificaciones: Number(fila.total_calificaciones),
+        total_servicios_completados: Number(fila.total_servicios_completados),
+        anios_experiencia:
+          fila.anios_experiencia === null ? null : Number(fila.anios_experiencia),
+        radio_cobertura_km: radioCobertura,
+        categorias: fila.categorias,
+        tarifa_desde: fila.tarifa_desde === null ? null : Number(fila.tarifa_desde),
+        distancia_km: distancia,
+        cubre:
+          distancia === null || radioCobertura === null
+            ? null
+            : distancia <= radioCobertura,
+      };
+    });
+
+    const orden = dto.orden ?? (
+      dto.lat !== undefined && dto.lng !== undefined
+        ? OrdenExplorarTecnicos.CERCANIA
+        : OrdenExplorarTecnicos.CALIFICACION
+    );
+    if (orden === OrdenExplorarTecnicos.CERCANIA) {
+      tecnicos.sort((a, b) => {
+        if (a.distancia_km === null) return b.distancia_km === null ? 0 : 1;
+        if (b.distancia_km === null) return -1;
+        return a.distancia_km - b.distancia_km || a.nombres.localeCompare(b.nombres, 'es');
+      });
+    } else if (orden === OrdenExplorarTecnicos.TARIFA) {
+      tecnicos.sort((a, b) => {
+        if (a.tarifa_desde === null) return b.tarifa_desde === null ? 0 : 1;
+        if (b.tarifa_desde === null) return -1;
+        return a.tarifa_desde - b.tarifa_desde || a.nombres.localeCompare(b.nombres, 'es');
+      });
+    } else {
+      tecnicos.sort(
+        (a, b) =>
+          b.calificacion_promedio - a.calificacion_promedio ||
+          b.total_calificaciones - a.total_calificaciones ||
+          a.nombres.localeCompare(b.nombres, 'es'),
+      );
+    }
+
+    const page = dto.page ?? 1;
+    const limit = dto.limit ?? 12;
+    const start = (page - 1) * limit;
+    return {
+      data: tecnicos.slice(start, start + limit),
+      total: tecnicos.length,
+      page,
+      limit,
+    };
   }
 
   async listarTecnicosAdmin(page: number, limit: number, busqueda?: string) {

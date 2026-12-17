@@ -21,6 +21,7 @@ import { ReemplazarTarifasDto } from '../dtos/reemplazar-tarifas.dto';
 import { ReemplazarDisponibilidadDto } from '../dtos/reemplazar-disponibilidad.dto';
 import { CrearCertificacionDto } from '../dtos/crear-certificacion.dto';
 import { RevisarCertificacionDto } from '../dtos/revisar-certificacion.dto';
+import { ExplorarTecnicosDto } from '../dtos/explorar-tecnicos.dto';
 import { Public } from '../../auth/decorators/public.decorator';
 import { Roles } from '../../auth/decorators/roles.decorator';
 import { CurrentUser, type AuthenticatedUser } from '../../auth/decorators/current-user.decorator';
@@ -75,6 +76,12 @@ export class PerfilesTecnicoController {
   @Get('directorio')
   directorio() {
     return this.perfilesTecnicoService.directorioPublic();
+  }
+
+  @Public()
+  @Get('explorar')
+  explorar(@Query() dto: ExplorarTecnicosDto) {
+    return this.perfilesTecnicoService.explorar(dto);
   }
 
   @Public()
