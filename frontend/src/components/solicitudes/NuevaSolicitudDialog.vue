@@ -248,6 +248,7 @@ async function submit() {
       </div>
 
       <div
+        v-if="!esSolicitudDirigida"
         v-for="categoria in categorias.filter((actual) => categoriasSeleccionadas.includes(actual.id))"
         :key="`servicios-${categoria.id}`"
         class="flex flex-col gap-1.5"
