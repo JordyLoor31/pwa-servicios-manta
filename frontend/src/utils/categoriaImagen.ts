@@ -10,6 +10,10 @@ const imagenesPorSlug = Object.fromEntries(
   ]),
 )
 
+const aliasCategoria: Record<string, string> = {
+  gasfiteria: 'plomeria',
+}
+
 function slugCategoria(nombre: string) {
   return nombre
     .trim()
@@ -25,8 +29,9 @@ export function imagenCategoria(
   orientacion: 'horizontal' | 'vertical' = 'horizontal',
 ) {
   const slug = nombre ? slugCategoria(nombre) : ''
+  const slugImagen = aliasCategoria[slug] ?? slug
   return (
-    imagenesPorSlug[`${slug}-${orientacion}.webp`] ??
+    imagenesPorSlug[`${slugImagen}-${orientacion}.webp`] ??
     imagenesPorSlug[`otro-${orientacion}.webp`]
   )
 }
