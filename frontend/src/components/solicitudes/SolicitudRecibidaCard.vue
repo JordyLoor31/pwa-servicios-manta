@@ -165,7 +165,7 @@ function unidadCobro(unidad: string) {
   <div class="mt-2 flex flex-wrap gap-3 text-xs text-muted">
     <span>
       <i class="pi pi-calendar mr-1" />
-      {{ new Date(solicitud.fecha_solicitud).toLocaleString() }}
+      {{ new Date(solicitud.fecha_solicitud).toLocaleString('es-EC', { timeZone: 'America/Guayaquil' }) }}
     </span>
     <span
       v-if="formatearPropuestaLlegada(solicitud.fecha_propuesta, solicitud.hora_propuesta)"

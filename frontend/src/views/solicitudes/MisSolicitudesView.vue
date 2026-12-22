@@ -201,7 +201,7 @@ async function cambiarPagina(evento: PageState) {
             <div class="mt-2 flex flex-wrap gap-3 text-xs text-muted">
               <span>
                 <i class="pi pi-calendar mr-1" />
-                {{ new Date((item as Solicitud).fecha_solicitud).toLocaleString() }}
+                {{ new Date((item as Solicitud).fecha_solicitud).toLocaleString('es-EC', { timeZone: 'America/Guayaquil' }) }}
               </span>
               <span v-if="formatearPropuestaLlegada((item as Solicitud).fecha_propuesta, (item as Solicitud).hora_propuesta)">
                 <i class="pi pi-clock mr-1" />

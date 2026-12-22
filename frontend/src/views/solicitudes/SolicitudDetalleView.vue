@@ -429,7 +429,7 @@ function fechaHora(valor: string | Date | null | undefined) {
 }
 
 function moneda(valor: number) {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(valor)
+  return new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' }).format(valor)
 }
 
 function distanciaTexto(postulacion: PostulacionSolicitud) {

@@ -99,7 +99,11 @@ function verSolicitudNotificacion() {
 }
 
 function horaNotificacion(fecha: Date) {
-  return fecha.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  return fecha.toLocaleTimeString('es-EC', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'America/Guayaquil',
+  })
 }
 
 function logout() {
@@ -294,7 +298,15 @@ function logout() {
           </div>
           <div class="min-w-0">
             <h2 class="text-base font-semibold text-ink">{{ notificacionSeleccionada.titulo }}</h2>
-            <p class="mt-0.5 text-xs text-muted">{{ notificacionSeleccionada.fecha.toLocaleString() }}</p>
+            <p class="mt-0.5 text-xs text-muted">
+              {{
+                notificacionSeleccionada.fecha.toLocaleString('es-EC', {
+                  dateStyle: 'short',
+                  timeStyle: 'short',
+                  timeZone: 'America/Guayaquil',
+                })
+              }}
+            </p>
           </div>
         </div>
         <div class="rounded-lg border border-[var(--p-content-border-color)] bg-[var(--color-cloud)] p-4">
