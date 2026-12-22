@@ -28,7 +28,7 @@ const DEV_JWT_SECRET = 'servicios-manta-secret-dev';
         return {
           secret: secret ?? DEV_JWT_SECRET,
           signOptions: {
-            expiresIn: (config.get<string>('JWT_EXPIRES_IN') ?? '7d') as JwtSignOptions['expiresIn'],
+            expiresIn: (config.get<string>('JWT_EXPIRES_IN') ?? '24h') as JwtSignOptions['expiresIn'],
           },
         };
       },
