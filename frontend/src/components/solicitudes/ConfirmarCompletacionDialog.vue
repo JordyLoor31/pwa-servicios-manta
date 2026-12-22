@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue'
 import Dialog from 'primevue/dialog'
 import InputOtp from 'primevue/inputotp'
+import InputText from 'primevue/inputtext'
 import Button from 'primevue/button'
 import { useToast } from 'primevue/usetoast'
 import { solicitudesApi } from '../../services/solicitudes'
@@ -28,6 +29,11 @@ const timer = ref<ReturnType<typeof setInterval> | null>(null)
 const tiempoRestante = ref(0)
 const paso = ref<'esperando' | 'codigo-enviado' | 'verificando'>('esperando')
 const errorCodigo = ref('')
+
+function seleccionarDigito(evento: MouseEvent) {
+  const input = evento.target as HTMLInputElement
+  window.setTimeout(() => input.select(), 1)
+}
 
 async function onAbrir() {
   paso.value = 'esperando'
@@ -127,8 +133,27 @@ watch(() => props.visible, (val) => {
             <p class="text-sm text-muted">Ingresa el código de 4 dígitos que te entregó el cliente.</p>
           </div>
           <div class="flex flex-col gap-3">
-            <InputOtp v-model="codigo" :length="4" :mask="false" fluid />
-            <p v-if="errorCodigo" class="text-red-500 text-sm text-center">{{ errorCodigo }}</p>
+            <label id="codigo-completacion-label" class="sr-only">Código de confirmación de cuatro dígitos</label>
+            <InputOtp
+              v-model="codigo"
+              :length="4"
+              :mask="false"
+              fluid
+              aria-labelledby="codigo-completacion-label"
+            >
+              <template #default="{ events, attrs, index }">
+                <InputText
+                  v-bind="attrs"
+                  v-on="events"
+                  :aria-label="`Dígito ${index} del código de confirmación`"
+                  inputmode="numeric"
+                  maxlength="1"
+                  class="p-inputotp-input"
+                  @click="seleccionarDigito"
+                />
+              </template>
+            </InputOtp>
+            <p v-if="errorCodigo" id="error-codigo-completacion" class="text-red-500 text-sm text-center" role="alert" aria-live="assertive">{{ errorCodigo }}</p>
             <Button label="Confirmar" icon="pi pi-check" @click="onConfirmar" :loading="cargando" severity="warn" class="w-full" />
           </div>
         </div>

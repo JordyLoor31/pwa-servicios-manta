@@ -142,13 +142,27 @@ function onRegister() {
           <div class="grid gap-4 sm:grid-cols-2">
             <div class="flex flex-col gap-1.5">
               <label for="nombres" class="text-sm font-medium text-ink">Nombres</label>
-              <InputText id="nombres" v-model="form.nombres" autocomplete="given-name" :invalid="Boolean(error('nombres'))" />
-              <small v-if="error('nombres')" class="field-error">{{ error('nombres') }}</small>
+              <InputText
+                id="nombres"
+                v-model="form.nombres"
+                autocomplete="given-name"
+                :invalid="Boolean(error('nombres'))"
+                :aria-invalid="Boolean(error('nombres'))"
+                :aria-describedby="error('nombres') ? 'error-nombres' : undefined"
+              />
+              <small v-if="error('nombres')" id="error-nombres" class="field-error" role="alert" aria-live="polite">{{ error('nombres') }}</small>
             </div>
             <div class="flex flex-col gap-1.5">
               <label for="apellidos" class="text-sm font-medium text-ink">Apellidos</label>
-              <InputText id="apellidos" v-model="form.apellidos" autocomplete="family-name" :invalid="Boolean(error('apellidos'))" />
-              <small v-if="error('apellidos')" class="field-error">{{ error('apellidos') }}</small>
+              <InputText
+                id="apellidos"
+                v-model="form.apellidos"
+                autocomplete="family-name"
+                :invalid="Boolean(error('apellidos'))"
+                :aria-invalid="Boolean(error('apellidos'))"
+                :aria-describedby="error('apellidos') ? 'error-apellidos' : undefined"
+              />
+              <small v-if="error('apellidos')" id="error-apellidos" class="field-error" role="alert" aria-live="polite">{{ error('apellidos') }}</small>
             </div>
           </div>
 
@@ -164,9 +178,11 @@ function onRegister() {
                 placeholder="tucorreo@ejemplo.com"
                 class="w-full"
                 :invalid="Boolean(error('email'))"
+                :aria-invalid="Boolean(error('email'))"
+                :aria-describedby="error('email') ? 'error-email' : undefined"
               />
             </IconField>
-            <small v-if="error('email')" class="field-error">{{ error('email') }}</small>
+            <small v-if="error('email')" id="error-email" class="field-error" role="alert" aria-live="polite">{{ error('email') }}</small>
           </div>
 
           <div class="flex flex-col gap-1.5">
@@ -183,9 +199,11 @@ function onRegister() {
                 placeholder="0999 999 999"
                 class="w-full"
                 :invalid="Boolean(error('telefono'))"
+                :aria-invalid="Boolean(error('telefono'))"
+                :aria-describedby="error('telefono') ? 'error-telefono' : undefined"
               />
             </IconField>
-            <small v-if="error('telefono')" class="field-error">{{ error('telefono') }}</small>
+            <small v-if="error('telefono')" id="error-telefono" class="field-error" role="alert" aria-live="polite">{{ error('telefono') }}</small>
           </div>
 
           <div class="flex flex-col gap-1.5">
@@ -197,8 +215,9 @@ function onRegister() {
               autocomplete="new-password"
               :show-rules="true"
               :invalid="Boolean(error('password'))"
+              :aria-describedby="error('password') ? 'error-password' : undefined"
             />
-            <small v-if="error('password')" class="field-error">{{ error('password') }}</small>
+            <small v-if="error('password')" id="error-password" class="field-error" role="alert" aria-live="polite">{{ error('password') }}</small>
           </div>
 
           <Message severity="info" :closable="false" size="small" icon="pi pi-info-circle">
@@ -230,7 +249,7 @@ function onRegister() {
                 >Ver aviso</RouterLink>
               </label>
             </div>
-            <small id="error-privacidad" class="field-error" aria-live="polite">
+            <small id="error-privacidad" class="field-error" role="alert" aria-live="polite">
               {{ errores.privacidad }}
             </small>
           </div>

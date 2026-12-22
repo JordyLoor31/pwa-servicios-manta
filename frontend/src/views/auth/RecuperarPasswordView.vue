@@ -11,9 +11,11 @@ const router = useRouter()
 const { cargando, solicitarRecuperacion } = useAuth()
 
 const email = ref('')
+const errorRecuperacion = ref('')
 
 async function onEnviar() {
-  await solicitarRecuperacion(email.value)
+  const resultado = await solicitarRecuperacion(email.value)
+  errorRecuperacion.value = resultado.ok ? '' : resultado.mensaje
 }
 
 function goToLogin() {
@@ -36,7 +38,24 @@ function goToLogin() {
         <form class="mt-3 space-y-6" @submit.prevent="onEnviar">
           <div class="flex flex-col gap-2">
             <Label for="email">Correo electrónico</Label>
-            <InputText id="email" v-model="email" type="email" required />
+            <InputText
+              id="email"
+              v-model="email"
+              type="email"
+              required
+              :aria-invalid="Boolean(errorRecuperacion)"
+              :aria-describedby="errorRecuperacion ? 'error-recuperacion' : undefined"
+              @input="errorRecuperacion = ''"
+            />
+            <small
+              v-if="errorRecuperacion"
+              id="error-recuperacion"
+              class="field-error"
+              role="alert"
+              aria-live="assertive"
+            >
+              {{ errorRecuperacion }}
+            </small>
           </div>
           <Button severity="warn" class="w-full" :loading="cargando" type="submit">Enviar enlace</Button>
         </form>

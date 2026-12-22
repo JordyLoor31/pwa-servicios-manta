@@ -87,7 +87,7 @@ onMounted(cargar)
                   :id="`inicio-${dia.valor}-${index}`"
                   v-model="slot.hora_inicio"
                   type="time"
-                  class="w-28 rounded-lg border border-pacific/20 bg-cloud px-3 py-2 text-sm text-ink focus:border-pacific focus:outline-none"
+                  class="w-28 rounded-lg border border-pacific/20 bg-cloud px-3 py-2 text-sm text-ink focus:border-pacific focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pacific-600"
                   aria-label="Hora de inicio"
                 />
                 <span class="text-muted">a</span>
@@ -95,7 +95,7 @@ onMounted(cargar)
                   :id="`fin-${dia.valor}-${index}`"
                   v-model="slot.hora_fin"
                   type="time"
-                  class="w-28 rounded-lg border border-pacific/20 bg-cloud px-3 py-2 text-sm text-ink focus:border-pacific focus:outline-none"
+                  class="w-28 rounded-lg border border-pacific/20 bg-cloud px-3 py-2 text-sm text-ink focus:border-pacific focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pacific-600"
                   aria-label="Hora de fin"
                 />
                 <Button

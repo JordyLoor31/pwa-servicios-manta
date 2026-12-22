@@ -21,6 +21,7 @@ const props = defineProps<{
   autocomplete?: string
   showRules?: boolean
   invalid?: boolean
+  ariaDescribedby?: string
 }>();
 
 const emit = defineEmits<{
@@ -74,6 +75,7 @@ function toggleMask() {
         :autocomplete="autocomplete"
         :invalid="invalid"
         :aria-invalid="invalid || undefined"
+        :aria-describedby="ariaDescribedby"
         :fluid="true"
         :toggleMask="false"
         :style="{ paddingRight: '3rem' }"
@@ -83,9 +85,15 @@ function toggleMask() {
           },
         }"
       />
-      <InputIcon class="cursor-pointer absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-ink" @click="toggleMask">
+      <button
+        type="button"
+        :aria-label="mask ? 'Mostrar contraseña' : 'Ocultar contraseña'"
+        :aria-pressed="!mask"
+        class="absolute right-1 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pacific-600"
+        @click="toggleMask"
+      >
         <i :class="mask ? 'pi pi-eye' : 'pi pi-eye-slash'" :size="16" />
-      </InputIcon>
+      </button>
     </IconField>
     <div v-if="showRules && activeRules.length" class="flex flex-wrap gap-1.5">
       <Chip

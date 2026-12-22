@@ -253,12 +253,14 @@ async function submit() {
         </div>
         <div v-if="categoriaOtro" class="flex gap-2">
           <InputText
+            id="categoria-personalizada"
             v-model="categoriaPersonalizadaTexto"
             maxlength="80"
             placeholder="Escribe la categoría personalizada"
             class="min-w-0 flex-1"
             @keydown.enter.prevent="agregarCategoriaPersonalizada"
           />
+          <label for="categoria-personalizada" class="sr-only">Categoría personalizada</label>
           <Button
             label="Agregar"
             severity="secondary"

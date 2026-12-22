@@ -58,7 +58,15 @@ function onLogin() {
       <template #subtitle>Inicia sesión con tu correo para continuar.</template>
       <template #content>
         <form class="mt-2 flex flex-col gap-5" novalidate @submit.prevent="onLogin">
-          <Message v-if="errorLogin" severity="error" :closable="false" icon="pi pi-times-circle" role="alert">
+          <Message
+            v-if="errorLogin"
+            id="error-login"
+            severity="error"
+            :closable="false"
+            icon="pi pi-times-circle"
+            role="alert"
+            aria-live="assertive"
+          >
             {{ errorLogin }}
           </Message>
 
@@ -73,6 +81,8 @@ function onLogin() {
                 autocomplete="email"
                 placeholder="tucorreo@ejemplo.com"
                 :invalid="Boolean(errorLogin)"
+                :aria-invalid="Boolean(errorLogin)"
+                :aria-describedby="errorLogin ? 'error-login' : undefined"
                 class="w-full"
               />
             </IconField>
@@ -96,6 +106,7 @@ function onLogin() {
               placeholder="Tu contraseña"
               :show-rules="false"
               :invalid="Boolean(errorLogin)"
+              :aria-describedby="errorLogin ? 'error-login' : undefined"
             />
           </div>
 

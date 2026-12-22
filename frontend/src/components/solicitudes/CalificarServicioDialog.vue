@@ -90,12 +90,17 @@ async function enviar() {
         ?
       </p>
 
-      <div class="flex flex-col items-center gap-2 rounded-lg bg-pacific/5 p-4">
-        <Rating v-model="calificacion" :cancel="false" />
+      <fieldset class="flex flex-col items-center gap-2 rounded-lg bg-pacific/5 p-4">
+        <legend id="calificacion-servicio-label" class="sr-only">Calificación del servicio</legend>
+        <Rating
+          v-model="calificacion"
+          :cancel="false"
+          aria-labelledby="calificacion-servicio-label"
+        />
         <p class="text-sm text-muted">
           {{ calificacion ? `${calificacion} de 5 estrellas` : 'Selecciona una calificación' }}
         </p>
-      </div>
+      </fieldset>
 
       <div class="flex flex-col gap-1.5">
         <label for="comentario-calificacion" class="text-sm font-medium text-ink">
