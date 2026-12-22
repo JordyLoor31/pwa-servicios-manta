@@ -36,6 +36,8 @@ export class AuthService {
       throw new UnauthorizedException('Credenciales inválidas');
     }
 
+    this.asegurarCuentaActiva(usuario);
+
     const passwordValida = await bcrypt.compare(dto.password, usuario.password_hash);
     if (!passwordValida) {
       throw new UnauthorizedException('Credenciales inválidas');
@@ -85,13 +87,18 @@ export class AuthService {
         rol: dto.rol ?? RolUsuario.CLIENTE,
         avatarUrl: payload.picture ?? undefined,
       });
-    } else if (usuario.estado !== EstadoUsuario.ACTIVO) {
-      throw new UnauthorizedException('Tu cuenta está suspendida o inactiva');
     }
 
+    this.asegurarCuentaActiva(usuario);
     await this.usuariosService.asegurarPerfilTecnico(usuario);
 
     return this.emisionToken(usuario);
+  }
+
+  private asegurarCuentaActiva(usuario: { estado: EstadoUsuario }) {
+    if (usuario.estado !== EstadoUsuario.ACTIVO) {
+      throw new UnauthorizedException('Tu cuenta está suspendida o inactiva');
+    }
   }
 
   private async emisionToken(usuario: {

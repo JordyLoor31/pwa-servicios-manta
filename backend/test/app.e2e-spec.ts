@@ -1,4 +1,4 @@
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication, NotFoundException, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { APP_GUARD, Reflector } from '@nestjs/core';
 import { JwtModule, JwtService } from '@nestjs/jwt';
@@ -59,6 +59,12 @@ describe('Backend e2e', () => {
         return usuarioPublico;
       },
       findByEmail: async (email: string) => usuariosPorEmail.get(email),
+      findOne: async (id: string) => {
+        const usuario = [...usuariosPorEmail.values()].find((actual) => actual.id === id);
+        if (!usuario) throw new NotFoundException();
+        const { password_hash: _passwordHash, ...usuarioPublico } = usuario;
+        return usuarioPublico;
+      },
       asegurarPerfilTecnico: async () => undefined,
     };
 
@@ -91,7 +97,7 @@ describe('Backend e2e', () => {
         {
           provide: APP_GUARD,
           useFactory: (reflector: Reflector, jwt: JwtService) =>
-            new JwtAuthGuard(reflector, jwt),
+            new JwtAuthGuard(reflector, jwt, usuariosService as unknown as UsuariosService),
           inject: [Reflector, JwtService],
         },
         {

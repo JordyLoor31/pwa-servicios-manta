@@ -1,9 +1,16 @@
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import type { Request } from 'express';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
-import { RolUsuario } from '../../usuarios/entities/usuario.entity';
+import { EstadoUsuario, RolUsuario } from '../../usuarios/entities/usuario.entity';
+import { UsuariosService } from '../../usuarios/services/usuarios.service';
 
 interface JwtPayload {
   sub: string;
@@ -20,6 +27,7 @@ export class JwtAuthGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly jwtService: JwtService,
+    private readonly usuariosService: UsuariosService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -37,12 +45,26 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Token de acceso requerido');
     }
 
+    let payload: JwtPayload;
     try {
-      const payload = await this.jwtService.verifyAsync<JwtPayload>(token);
-      request.user = { id: payload.sub, email: payload.email, rol: payload.rol };
+      payload = await this.jwtService.verifyAsync<JwtPayload>(token);
     } catch {
       throw new UnauthorizedException('Token inválido o expirado');
     }
+
+    let usuario;
+    try {
+      usuario = await this.usuariosService.findOne(payload.sub);
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        throw new UnauthorizedException('Token inválido o expirado');
+      }
+      throw error;
+    }
+    if (usuario.estado !== EstadoUsuario.ACTIVO) {
+      throw new UnauthorizedException('Tu cuenta está suspendida o inactiva');
+    }
+    request.user = { id: usuario.id, email: usuario.email, rol: usuario.rol };
 
     return true;
   }
