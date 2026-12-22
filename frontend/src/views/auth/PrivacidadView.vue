@@ -4,7 +4,7 @@ import { RouterLink } from 'vue-router'
 </script>
 
 <template>
-  <main class="auth-page min-h-screen p-4 py-8">
+  <div class="auth-page min-h-screen p-4 py-8">
     <div class="mx-auto w-full max-w-4xl">
       <Card class="auth-card">
         <template #header>
@@ -24,7 +24,7 @@ import { RouterLink } from 'vue-router'
                   CamelloApp es un proyecto académico de titulación de la Universidad Laica Eloy
                   Alfaro de Manabí (ULEAM), desarrollado por Jordy Lenin Loor Vera.
                 </li>
-                <li>Contacto: &lt;TU_CORREO&gt;.</li>
+                <li>Contacto: loorjordy62@gmail.com.</li>
               </ul>
             </section>
 
@@ -166,5 +166,5 @@ import { RouterLink } from 'vue-router'
         </template>
       </Card>
     </div>
-  </main>
+  </div>
 </template>

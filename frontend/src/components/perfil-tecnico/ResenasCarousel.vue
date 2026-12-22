@@ -86,12 +86,12 @@ onBeforeUnmount(detenerAutoplay)
         <span class="text-xs text-muted">{{ slide + 1 }} / {{ calificaciones.length }}</span>
         <div class="flex items-center gap-2">
           <CarouselPrev
-            class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-pacific/20 bg-card text-muted transition-colors hover:bg-pacific/10 disabled:cursor-default disabled:opacity-40"
+            class="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-pacific/20 bg-card text-muted transition-colors hover:bg-pacific/10 disabled:cursor-default disabled:opacity-40"
           >
             <i class="pi pi-chevron-left text-sm" />
           </CarouselPrev>
           <CarouselNext
-            class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-pacific/20 bg-card text-muted transition-colors hover:bg-pacific/10 disabled:cursor-default disabled:opacity-40"
+            class="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-pacific/20 bg-card text-muted transition-colors hover:bg-pacific/10 disabled:cursor-default disabled:opacity-40"
           >
             <i class="pi pi-chevron-right text-sm" />
           </CarouselNext>

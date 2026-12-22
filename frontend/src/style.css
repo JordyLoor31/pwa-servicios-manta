@@ -252,7 +252,7 @@ html.dark .menu-item-danger .p-menu-item-label {
 .sidebar-link {
   position: relative;
   display: flex;
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   align-items: center;
   gap: 0.75rem;
   border-radius: 0.5rem;
@@ -474,6 +474,31 @@ html.dark .empty-state-icon {
   color: var(--color-pacific-300);
 }
 
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  transform: translateY(calc(-100% - 1rem));
+  border-radius: 0.5rem;
+  background: var(--color-pacific-900);
+  padding: 0.75rem 1rem;
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgb(13 27 35 / 20%);
+  transition: transform 0.15s ease;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+  outline: 3px solid var(--color-coral-500);
+  outline-offset: 3px;
+}
+
+.p-button[data-p-severity='warn']:disabled {
+  opacity: 1;
+}
+
 /* Tablas */
 .surface-panel .p-datatable-thead > tr > th {
   white-space: nowrap;
@@ -503,6 +528,10 @@ html.dark .empty-state-icon {
 @media (prefers-reduced-motion: reduce) {
   .app-content > * {
     animation: none;
+  }
+
+  .skip-link {
+    transition: none;
   }
 
   .app-sidebar,
@@ -741,7 +770,7 @@ html.dark .onboarding-step-numero {
 .onboarding-step--completo .onboarding-step-numero {
   border-color: #16a34a;
   background-color: #16a34a;
-  color: #ffffff;
+  color: #0d1b23;
 }
 
 .onboarding-step--actual .onboarding-step-numero {
@@ -948,7 +977,7 @@ html.dark .stepper-step-circulo {
 .stepper-step--completo .stepper-step-circulo {
   border-color: #16a34a;
   background-color: #16a34a;
-  color: #ffffff;
+  color: #0d1b23;
 }
 
 .stepper-step-texto {

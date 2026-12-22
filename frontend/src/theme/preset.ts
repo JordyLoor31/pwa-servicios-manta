@@ -60,14 +60,14 @@ const turquoise = {
 
 const warnButton = {
   background: '{orange.500}',
-  hoverBackground: '{orange.600}',
-  activeBackground: '{orange.700}',
+  hoverBackground: '#f49038',
+  activeBackground: '#e07819',
   borderColor: '{orange.500}',
-  hoverBorderColor: '{orange.600}',
-  activeBorderColor: '{orange.700}',
-  color: '#ffffff',
-  hoverColor: '#ffffff',
-  activeColor: '#ffffff',
+  hoverBorderColor: '#f49038',
+  activeBorderColor: '#e07819',
+  color: '{surface.900}',
+  hoverColor: '{surface.900}',
+  activeColor: '{surface.900}',
 }
 
 const secondaryButton = {

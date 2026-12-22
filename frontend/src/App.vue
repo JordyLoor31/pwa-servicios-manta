@@ -41,11 +41,12 @@ onUnmounted(() => {
 </script>
 
 <template>
+  <a class="skip-link" href="#main-content">Saltar al contenido</a>
   <div
     v-if="!enLinea"
     role="status"
     aria-live="polite"
-    class="fixed inset-x-0 top-0 z-[70] bg-amber-600 px-4 py-2 text-center text-sm font-medium text-white"
+    class="fixed inset-x-0 top-0 z-[70] bg-amber-600 px-4 py-2 text-center text-sm font-medium text-[#172a35]"
   >
     Sin conexión. Algunas acciones pueden esperar hasta recuperar internet.
   </div>
@@ -53,7 +54,7 @@ onUnmounted(() => {
   <Toast position="top-center" class="app-toast" :breakpoints="{ '640px': { width: 'calc(100vw - 2rem)' } }" />
   <!-- Pasos para instalar la app (Android sin instalación nativa e iOS) -->
   <AppInstallDialog v-if="instalacionMontada" />
-  <main id="main-content">
+  <main id="main-content" tabindex="-1">
     <RouterView />
   </main>
 </template>

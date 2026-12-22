@@ -116,6 +116,12 @@ function grupoAbierto(id: string) {
 function alternarGrupo(id: string) {
   gruposAbiertos[id] = !grupoAbierto(id)
 }
+
+function etiquetaAccesible(item: ItemMenu) {
+  if (!compacto.value || !item.badge) return item.label
+  const cantidad = item.badge === 1 ? '1 notificación nueva' : `${item.badge} notificaciones nuevas`
+  return `${item.label}, ${cantidad}`
+}
 </script>
 
 <template>
@@ -167,7 +173,7 @@ function alternarGrupo(id: string) {
               class="sidebar-link"
               :class="{ 'sidebar-link--active': rutaActiva === item.ruta, 'justify-center': compacto }"
               :aria-current="rutaActiva === item.ruta ? 'page' : undefined"
-              :aria-label="compacto ? item.label : undefined"
+              :aria-label="compacto ? etiquetaAccesible(item) : undefined"
               @click="emit('navegar')"
             >
               <span class="relative flex">
@@ -201,7 +207,7 @@ function alternarGrupo(id: string) {
         text
         severity="secondary"
         size="small"
-        class="w-full !justify-start"
+        class="min-h-11 min-w-11 w-full !justify-start"
         :class="{ '!justify-center': compacto }"
         @click="emit('alternarColapso')"
       />

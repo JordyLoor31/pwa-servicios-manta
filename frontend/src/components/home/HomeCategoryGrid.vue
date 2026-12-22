@@ -86,10 +86,10 @@ onMounted(async () => {
       <div class="mt-5 flex items-center gap-4">
         <CarouselIndicators />
         <div class="flex flex-1 justify-end gap-2">
-          <CarouselPrev class="flex h-9 w-9 items-center justify-center rounded-full border border-surface bg-surface-0 text-surface-500 transition-opacity hover:opacity-75 dark:bg-surface-800 dark:text-surface-400">
+          <CarouselPrev class="flex h-11 w-11 items-center justify-center rounded-full border border-surface bg-surface-0 text-surface-500 transition-opacity hover:opacity-75 dark:bg-surface-800 dark:text-surface-400">
             <i class="pi pi-chevron-left" />
           </CarouselPrev>
-          <CarouselNext class="flex h-9 w-9 items-center justify-center rounded-full border border-surface bg-surface-0 text-surface-500 transition-opacity hover:opacity-75 dark:bg-surface-800 dark:text-surface-400">
+          <CarouselNext class="flex h-11 w-11 items-center justify-center rounded-full border border-surface bg-surface-0 text-surface-500 transition-opacity hover:opacity-75 dark:bg-surface-800 dark:text-surface-400">
             <i class="pi pi-chevron-right" />
           </CarouselNext>
         </div>
