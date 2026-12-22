@@ -1,4 +1,11 @@
-import { BadRequestException, Controller, Get, InternalServerErrorException, Query } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  InternalServerErrorException,
+  NotFoundException,
+  Query,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Throttle } from '@nestjs/throttler';
 import { Public } from '../auth/decorators/public.decorator';
@@ -25,10 +32,17 @@ export class MailController {
     );
   }
 
+  private asegurarSetupHabilitado() {
+    if (this.configService.get<string>('GMAIL_SETUP_ENABLED') !== 'true') {
+      throw new NotFoundException();
+    }
+  }
+
   @Public()
   @Throttle({ default: { ttl: 60_000, limit: 5 } })
   @Get('gmail/auth-url')
   authUrl() {
+    this.asegurarSetupHabilitado();
     const params = new URLSearchParams({
       client_id: this.clientId,
       redirect_uri: this.redirectUri,
@@ -46,6 +60,7 @@ export class MailController {
   @Throttle({ default: { ttl: 60_000, limit: 5 } })
   @Get('gmail/callback')
   async callback(@Query('code') code?: string) {
+    this.asegurarSetupHabilitado();
     if (!code) {
       throw new BadRequestException(
         `Código de autorización no recibido (revisa el parámetro 'error' en la URL)`,

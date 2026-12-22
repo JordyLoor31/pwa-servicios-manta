@@ -29,7 +29,10 @@ const config: Config = {
     ],
   },
   extensionsToTreatAsEsm: ['.ts'],
-  moduleNameMapper: pathsToModuleNameMapper(paths, { prefix: '<rootDir>/' }),
+  moduleNameMapper: {
+    '@nestjs/throttler': '<rootDir>/test/support/throttler.ts',
+    ...pathsToModuleNameMapper(paths, { prefix: '<rootDir>/' }),
+  },
   collectCoverageFrom: [
     'src/**/*.(t|j)s',
     'libs/**/*.(t|j)s',
