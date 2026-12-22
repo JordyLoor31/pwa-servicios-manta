@@ -138,7 +138,7 @@ import { RouterLink } from 'vue-router'
                 </li>
                 <li>
                   Para acceder a otros datos, solicitar la eliminación de la cuenta u oponerse a un
-                  tratamiento, escribe a &lt;TU_CORREO&gt;.
+                  tratamiento, escribe a loorjordy62@gmail.com.
                 </li>
               </ul>
             </section>
