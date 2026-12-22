@@ -1,6 +1,6 @@
 ﻿<script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import Card from 'primevue/card'
 import Button from 'primevue/button'
 import IconField from 'primevue/iconfield'
@@ -27,6 +27,7 @@ const form = reactive({
 })
 const rol = ref<RolUsuario>('cliente')
 const intentoEnvio = ref(false)
+const aceptaPrivacidad = ref(false)
 
 const roles: { value: RolUsuario; titulo: string; descripcion: string; icono: string }[] = [
   {
@@ -59,6 +60,7 @@ const errores = computed(() => ({
     !form.telefono.trim() || /^[+\d\s()-]{7,20}$/.test(form.telefono.trim())
       ? ''
       : 'Ingresa un teléfono válido o déjalo vacío.',
+  privacidad: aceptaPrivacidad.value ? '' : 'Debes aceptar el aviso de privacidad para registrarte.',
 }))
 
 const hayErrores = computed(() => Object.values(errores.value).some(Boolean))
@@ -67,7 +69,7 @@ function error(campo: keyof typeof errores.value) {
   return intentoEnvio.value ? errores.value[campo] : ''
 }
 
-watch(form, () => {
+watch([form, aceptaPrivacidad], () => {
   if (intentoEnvio.value && !hayErrores.value) intentoEnvio.value = false
 })
 
@@ -89,6 +91,7 @@ function onRegister() {
     password: form.password,
     telefono: form.telefono.trim() || undefined,
     rol: rol.value,
+    acepta_privacidad: true,
   })
 }
 </script>
@@ -206,7 +209,40 @@ function onRegister() {
             }}
           </Message>
 
-          <Button type="submit" label="Crear cuenta" severity="warn" class="w-full" :loading="cargando" />
+          <div class="flex flex-col gap-1">
+            <div class="flex items-start gap-2">
+              <input
+                id="acepta-privacidad"
+                v-model="aceptaPrivacidad"
+                type="checkbox"
+                required
+                :aria-invalid="!aceptaPrivacidad"
+                aria-describedby="error-privacidad"
+                class="mt-1 h-4 w-4 shrink-0 accent-pacific-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pacific-600"
+              />
+              <label for="acepta-privacidad" class="text-sm leading-6 text-ink">
+                He leído y acepto el aviso de privacidad
+                <RouterLink
+                  to="/privacidad"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="font-medium text-pacific-700 underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pacific-600 dark:text-pacific-300"
+                >Ver aviso</RouterLink>
+              </label>
+            </div>
+            <small id="error-privacidad" class="field-error" aria-live="polite">
+              {{ errores.privacidad }}
+            </small>
+          </div>
+
+          <Button
+            type="submit"
+            label="Crear cuenta"
+            severity="warn"
+            class="w-full"
+            :loading="cargando"
+            :disabled="!aceptaPrivacidad"
+          />
         </form>
       </template>
       <template #footer>
@@ -214,7 +250,7 @@ function onRegister() {
           <div class="auth-google-divider">
             <span>O regístrate con</span>
           </div>
-          <GoogleAuthButton :rol="rol" />
+          <GoogleAuthButton :rol="rol" :disabled="!aceptaPrivacidad" />
           <div class="text-center text-sm text-muted">
             ¿Ya tienes cuenta?
             <Button label="Inicia sesión" variant="link" class="!p-0" @click="router.push('/login')" />

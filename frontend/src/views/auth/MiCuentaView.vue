@@ -76,6 +76,7 @@ const accesos = computed(() => {
   lista.push(
     { label: 'Mis direcciones', descripcion: 'Dónde recibes o prestas servicios', icono: 'pi pi-map-marker', ruta: '/direcciones' },
     { label: 'Cambiar contraseña', descripcion: 'Te enviaremos un enlace a tu correo', icono: 'pi pi-lock', ruta: '/recuperar' },
+    { label: 'Privacidad', descripcion: 'Aviso sobre el uso de tus datos', icono: 'pi pi-shield', ruta: '/privacidad' },
   )
   return lista
 })

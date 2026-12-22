@@ -126,6 +126,7 @@ describe('Backend e2e', () => {
         email,
         password: 'password-segura-123',
         rol: RolUsuario.CLIENTE,
+        acepta_privacidad: true,
       })
       .expect(201);
 
@@ -147,6 +148,7 @@ describe('Backend e2e', () => {
         email,
         password: 'password-segura-123',
         rol: RolUsuario.CLIENTE,
+        acepta_privacidad: true,
       })
       .expect(201);
 
@@ -160,6 +162,19 @@ describe('Backend e2e', () => {
 
     expect(login.body.access_token).toEqual(expect.any(String));
     expect(login.body.user.email).toBe(email);
+  });
+
+  it('rechaza el registro público si no se acepta el aviso de privacidad', async () => {
+    await request(app.getHttpServer())
+      .post('/usuarios')
+      .send({
+        nombres: 'Cliente',
+        apellidos: 'E2E',
+        email: `sin-aceptacion-${randomUUID()}@example.com`,
+        password: 'password-segura-123',
+        rol: RolUsuario.CLIENTE,
+      })
+      .expect(400);
   });
 
   it('crea una solicitud para un cliente autenticado', async () => {

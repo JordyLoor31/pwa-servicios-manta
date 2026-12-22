@@ -85,6 +85,12 @@ const router = createRouter({
     { path: '/login', name: 'login', component: () => import('../views/auth/LoginView.vue'), meta: { publica: true } },
     { path: '/registro', name: 'registro', component: () => import('../views/auth/RegisterView.vue'), meta: { publica: true } },
     {
+      path: '/privacidad',
+      name: 'privacidad',
+      component: () => import('../views/auth/PrivacidadView.vue'),
+      meta: { publica: true, permitirSesion: true, etiqueta: 'Aviso de privacidad' },
+    },
+    {
       path: '/configuracion-inicial',
       name: 'configuracion-inicial',
       component: () => import('../views/auth/OnboardingView.vue'),

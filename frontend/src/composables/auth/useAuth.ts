@@ -17,6 +17,7 @@ export interface DatosRegistro {
   password: string
   telefono?: string
   rol: RolUsuario
+  acepta_privacidad: true
 }
 
 export function useAuth() {

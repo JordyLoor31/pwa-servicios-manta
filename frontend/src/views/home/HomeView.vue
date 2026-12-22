@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { defineAsyncComponent, nextTick, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import Message from 'primevue/message'
 import AppLayout from '../../components/layout/AppLayout.vue'
 import HomeBenefits from '../../components/home/HomeBenefits.vue'
@@ -65,6 +65,14 @@ function onSolicitudCreada(creada: Solicitud) {
       <HomeCategoryGrid />
       <HomeHowItWorks />
       <HomeDownloadSection />
+      <footer class="border-t border-[var(--p-content-border-color)] pt-4 text-center text-sm text-muted">
+        <RouterLink
+          to="/privacidad"
+          class="font-medium text-pacific-700 underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pacific-600 dark:text-pacific-300"
+        >
+          Aviso de privacidad
+        </RouterLink>
+      </footer>
     </div>
 
     <NuevaSolicitudDialog

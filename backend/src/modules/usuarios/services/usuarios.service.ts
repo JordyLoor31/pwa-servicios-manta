@@ -30,7 +30,11 @@ export class UsuariosService {
     const esTecnico = createUsuarioDto.rol === RolUsuario.TECNICO;
 
     const usuario = this.usuariosRepository.create({
-      ...createUsuarioDto,
+      nombres: createUsuarioDto.nombres,
+      apellidos: createUsuarioDto.apellidos,
+      email: createUsuarioDto.email,
+      telefono: createUsuarioDto.telefono,
+      rol: createUsuarioDto.rol,
       password_hash,
     });
 

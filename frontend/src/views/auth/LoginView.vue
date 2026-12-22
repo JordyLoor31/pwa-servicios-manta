@@ -1,6 +1,6 @@
 ﻿<script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import Card from 'primevue/card'
 import Button from 'primevue/button'
 import IconField from 'primevue/iconfield'
@@ -108,6 +108,15 @@ function onLogin() {
             <span>O continúa con</span>
           </div>
           <GoogleAuthButton />
+          <p class="text-center text-xs text-muted">
+            Al continuar aceptas el
+            <RouterLink
+              to="/privacidad"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-medium text-pacific-700 underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pacific-600 dark:text-pacific-300"
+            >aviso de privacidad</RouterLink>.
+          </p>
           <div class="text-center text-sm text-muted">
             ¿No tienes cuenta?
             <Button label="Regístrate" variant="link" class="!p-0" @click="router.push('/registro')" />
